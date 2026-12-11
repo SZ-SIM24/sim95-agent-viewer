@@ -2770,6 +2770,82 @@
         display: none !important;
       }
     }
+    /* ===== Paper-first WSP view (v2) ===== */
+    .header-identity { min-width: 0; max-width: 100%; }
+    .tools-nav { min-width: 0; max-width: 100%; }
+    .pv-section { margin-top: 28px; }
+    .pv-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+    .pv-h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--primary); margin: 0; }
+    .pv-sub { color: var(--secondary); font-size: 13px; margin: 0; }
+    .pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 18px; }
+    .pv-card { all: unset; box-sizing: border-box; display: flex; flex-direction: column; cursor: pointer; border-radius: var(--radius-large); border: 1px solid var(--border); background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.015)); box-shadow: var(--specular), 0 18px 40px rgba(0,0,0,0.35); overflow: hidden; transition: transform .18s ease, border-color .18s ease; min-width: 0; }
+    .pv-card:hover, .pv-card:focus-visible { transform: translateY(-2px); border-color: var(--border-strong); outline: none; }
+    .pv-card:focus-visible { box-shadow: 0 0 0 2px var(--champagne); }
+    .pv-cover-wrap { position: relative; aspect-ratio: 480 / 360; overflow: hidden; background: #f4f2ee; border-bottom: 1px solid var(--border); }
+    .pv-cover { display: block; width: 100%; height: auto; }
+    .pv-cover-wrap::after { content: ""; position: absolute; inset: auto 0 0 0; height: 46px; background: linear-gradient(180deg, rgba(6,6,8,0), rgba(6,6,8,0.55)); }
+    .pv-num { position: absolute; top: 12px; left: 12px; z-index: 1; font: 600 11px/1 var(--mono); letter-spacing: .08em; color: #f5f5f7; background: rgba(6,6,8,0.78); border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; padding: 6px 9px; }
+    .pv-body { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; min-width: 0; flex: 1; }
+    .pv-title { font-size: 17px; line-height: 1.3; font-weight: 600; color: var(--primary); margin: 0; overflow-wrap: anywhere; }
+    .pv-meta { font-size: 12px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+    .pv-sum { font-size: 13.5px; line-height: 1.55; color: var(--secondary); margin: 0; }
+    .pv-status { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+    .pv-headline { font-size: 13px; line-height: 1.45; color: var(--primary); }
+    .pv-open { font-size: 12px; color: var(--champagne); letter-spacing: .02em; }
+    .pv-pill { align-self: flex-start; }
+    .pv-harness { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 16px 20px; border-radius: var(--radius); border: 1px solid var(--border-soft); background: var(--glass); }
+    .pv-harness p { margin: 4px 0 0; color: var(--secondary); font-size: 13px; }
+    .pv-harness h3 { margin: 0; font-size: 15px; color: var(--primary); }
+    .pv-note { margin-top: 14px; font-size: 12.5px; line-height: 1.5; color: var(--muted); border-left: 2px solid var(--amber-border); padding-left: 12px; }
+    .pv-more { margin-top: 26px; border-radius: var(--radius); border: 1px solid var(--border-soft); background: rgba(255,255,255,0.02); }
+    .pv-more > summary { cursor: pointer; padding: 14px 18px; color: var(--secondary); font-size: 14px; }
+    .pv-more[open] > summary { border-bottom: 1px solid var(--border-soft); }
+    .pv-more-body { padding: 10px 12px 16px; min-width: 0; }
+    /* Detail overlay */
+    .pd-root { position: fixed; inset: 0; z-index: 90; background: rgba(4,4,6,0.97); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+    .pd-root[hidden] { display: none; }
+    body.pd-open { overflow: hidden; }
+    .pd-wrap { max-width: 1180px; margin: 0 auto; padding: 22px 24px 60px; box-sizing: border-box; min-width: 0; }
+    .pd-back { all: unset; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--champagne); padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--glass); }
+    .pd-back:focus-visible { box-shadow: 0 0 0 2px var(--champagne); }
+    .pd-hero { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; margin: 20px 0 18px; align-items: start; }
+    .pd-hero img { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; }
+    .pd-h1 { font-size: 26px; line-height: 1.25; margin: 6px 0 8px; color: var(--primary); overflow-wrap: anywhere; }
+    .pd-links { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+    .pd-links a { font-size: 12.5px; color: var(--champagne); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; text-decoration: none; overflow-wrap: anywhere; }
+    .pd-tabs { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; z-index: 2; background: rgba(4,4,6,0.96); padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .pd-tab { all: unset; cursor: pointer; font-size: 13.5px; padding: 9px 14px; border-radius: 999px; color: var(--secondary); border: 1px solid transparent; }
+    .pd-tab.active { color: #0b0b0d; background: var(--champagne); }
+    .pd-tab:focus-visible { border-color: var(--champagne); }
+    .pd-body { padding-top: 18px; min-width: 0; }
+    .pd-h3 { font-size: 16px; color: var(--primary); margin: 22px 0 10px; }
+    .pd-table-wrap { overflow-x: auto; border: 1px solid var(--border-soft); border-radius: 12px; }
+    .pd-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+    .pd-table th, .pd-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+    .pd-table th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+    .pd-table td.ours { color: var(--primary); font-weight: 600; }
+    .pd-v { font: 600 11px/1 var(--mono); padding: 5px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+    .pd-v.match { color: #5FD39E; border-color: rgba(95,211,158,.35); }
+    .pd-v.miss { color: #E86F6F; border-color: rgba(232,111,111,.35); }
+    .pd-v.not_run { color: #E5B567; border-color: rgba(229,181,103,.35); }
+    .pd-list { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--secondary); font-size: 14px; line-height: 1.55; }
+    .pd-fix { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .pd-fix li { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 12px; align-items: start; padding: 12px 14px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--glass); font-size: 14px; line-height: 1.5; color: var(--secondary); }
+    .pd-state { font: 600 11px/1 var(--mono); padding: 5px 8px; border-radius: 999px; border: 1px solid; text-transform: uppercase; }
+    .pd-state.done { color: #5FD39E; border-color: rgba(95,211,158,.35); }
+    .pd-state.open { color: #E5B567; border-color: rgba(229,181,103,.35); }
+    .pd-details { margin-top: 14px; border: 1px solid var(--border-soft); border-radius: 12px; background: rgba(255,255,255,0.02); min-width: 0; }
+    .pd-details > summary { cursor: pointer; padding: 12px 16px; color: var(--primary); font-size: 14px; }
+    .pd-details > div { padding: 4px 12px 14px; min-width: 0; overflow-x: auto; }
+    .pd-src { font-size: 12px; color: var(--muted); margin-top: 14px; overflow-wrap: anywhere; }
+    .pd-plain { font-size: 14px; color: var(--secondary); line-height: 1.55; }
+    @media (max-width: 640px) {
+      .pd-hero { grid-template-columns: 1fr; }
+      .pd-hero img { max-width: 220px; }
+      .pd-h1 { font-size: 21px; }
+      .pd-wrap { padding: 14px 14px 48px; }
+      .pv-body { padding: 16px; }
+    }
   </style>
 </head>
 
@@ -5415,6 +5491,224 @@
 
       /* Tools navigation — exists only while unlocked */
 
+      /* ===== Paper-first WSP view (v2) ===== */
+      const PAPER_STATUS = Object.freeze({ verified: "pass", partial: "partial", fail: "fail", blocked: "blocked", in_progress: "pending" });
+      const PD_TABS = ["Reproduction Result", "Chat Logs", "Failure Mode", "Working On to Fix"];
+      const paperView = { root: null, wrap: null, paper: null, row: null, tab: 0, lastFocus: null, tabs: [], body: null };
+
+      function normalizePapers(value) {
+        return asArray(value).filter(isRecord).map((p) => ({
+          key: text(p.key), row: text(p.row), title: display(p.title, "Untitled paper"), authors: text(p.authors), venue: text(p.venue),
+          link: safeExternalURL(p.link), link_label: text(p.link_label), code_url: safeExternalURL(p.code_url),
+          cover: safeRasterDataURI(p.cover), cover_source: text(p.cover_source), summary: text(p.summary),
+          status: Object.prototype.hasOwnProperty.call(PAPER_STATUS, text(p.status)) ? text(p.status) : "in_progress",
+          status_label: text(p.status_label), headline: text(p.headline),
+          claims: asArray(p.claims).filter(isRecord).map((c) => ({ metric: text(c.metric), paper: text(c.paper), ours: text(c.ours), verdict: ["match", "miss", "not_run"].includes(text(c.verdict)) ? text(c.verdict) : "not_run", note: text(c.note) })),
+          failure: asArray(p.failure).map((x) => text(x)).filter(Boolean),
+          fix: asArray(p.fix).filter(isRecord).map((f) => ({ state: text(f.state) === "done" ? "done" : "open", text: text(f.text) })),
+          sources: asArray(p.sources).map((x) => text(x)).filter(Boolean)
+        }));
+      }
+
+      function paperRow(stream, paper) {
+        const m = stream.visual_map ? stream.visual_map.matrix : [];
+        return m.find((r) => r.item === paper.row) || null;
+      }
+
+      function pvPill(paper) {
+        return el("span", "gpill pv-pill " + PAPER_STATUS[paper.status], paper.status_label || paper.status);
+      }
+
+      function createPaperGlance(map) {
+        const shallow = Object.assign({}, map, { matrix: [] });
+        return createGlancePanel(shallow, null);
+      }
+
+      function createPaperGrid(stream) {
+        const sec = el("section", "pv-section");
+        sec.setAttribute("aria-label", "Reference papers");
+        const head = el("div", "pv-head");
+        head.append(el("h2", "pv-h2", "What we're reproducing"), el("p", "pv-sub", stream.papers.length + " reference papers · click a paper for results, chat logs, failure mode and fix plan"));
+        const grid = el("div", "pv-grid");
+        stream.papers.forEach((paper, i) => {
+          const card = el("button", "pv-card");
+          card.type = "button";
+          card.setAttribute("aria-label", "Open " + paper.title);
+          const cw = el("div", "pv-cover-wrap");
+          if (paper.cover) {
+            const img = el("img", "pv-cover");
+            img.alt = "Page 1 of " + paper.title;
+            img.decoding = "async";
+            img.src = paper.cover;
+            cw.append(img);
+          }
+          cw.append(el("span", "pv-num", "PAPER " + String(i + 1).padStart(2, "0")));
+          const body = el("div", "pv-body");
+          body.append(el("h3", "pv-title", paper.title), el("div", "pv-meta", [paper.authors, paper.venue].filter(Boolean).join(" · ")), el("p", "pv-sum", paper.summary));
+          const st = el("div", "pv-status");
+          st.append(pvPill(paper), el("div", "pv-headline", paper.headline), el("span", "pv-open", "Open reproduction →"));
+          body.append(st);
+          card.append(cw, body);
+          card.addEventListener("click", () => openPaperDetail(stream, paper));
+          grid.append(card);
+        });
+        sec.append(head, grid);
+        return sec;
+      }
+
+      function createHarnessSection(stream) {
+        const sec = el("section", "pv-section");
+        const h = stream.harness;
+        const box = el("div", "pv-harness");
+        const left = el("div", "");
+        left.append(el("h3", "", h.title || "Replication Harness & Test Suite"), el("p", "", h.summary + (h.stats ? " · " + h.stats : "")));
+        box.append(left);
+        const row = (stream.visual_map ? stream.visual_map.matrix : []).find((r) => r.item === h.row);
+        if (row && row.proof) {
+          const b = el("button", "proof-toggle " + row.status, "View harness proof");
+          b.type = "button";
+          b.addEventListener("click", () => openInspector(row, "Replication Harness"));
+          box.append(b);
+        }
+        sec.append(el("div", "pv-head"), box);
+        sec.firstChild.append(el("h2", "pv-h2", "Replication Harness & Test Suite"));
+        if (stream.compute_note) sec.append(el("p", "pv-note", stream.compute_note));
+        return sec;
+      }
+
+      function ensurePaperView() {
+        if (paperView.root) return paperView;
+        const root = el("div", "pd-root");
+        root.hidden = true;
+        root.setAttribute("role", "dialog");
+        root.setAttribute("aria-modal", "true");
+        root.setAttribute("aria-label", "Paper detail");
+        const wrap = el("div", "pd-wrap");
+        root.append(wrap);
+        document.body.append(root);
+        Object.assign(paperView, { root, wrap });
+        return paperView;
+      }
+
+      function openPaperDetail(stream, paper) {
+        const pv = ensurePaperView();
+        pv.lastFocus = document.activeElement;
+        pv.paper = paper;
+        pv.row = paperRow(stream, paper);
+        pv.wrap.replaceChildren();
+        const back = el("button", "pd-back", "← Back to Papers");
+        back.type = "button";
+        back.addEventListener("click", () => closePaperDetail());
+        const hero = el("div", "pd-hero");
+        if (paper.cover) { const img = el("img", ""); img.alt = "Page 1 of " + paper.title; img.src = paper.cover; hero.append(img); } else hero.append(el("div", ""));
+        const info = el("div", "");
+        info.append(pvPill(paper), el("h1", "pd-h1", paper.title), el("div", "pv-meta", [paper.authors, paper.venue].filter(Boolean).join(" · ")));
+        const links = el("div", "pd-links");
+        for (const [u, l] of [[paper.link, paper.link_label || "Paper"], [paper.code_url, "Authors' code"]]) {
+          if (!u) continue;
+          const a = el("a", "", l + " ↗"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; links.append(a);
+        }
+        info.append(links, el("p", "pv-sum", paper.summary), el("p", "pv-headline", paper.headline));
+        hero.append(info);
+        const tabs = el("div", "pd-tabs");
+        tabs.setAttribute("role", "tablist");
+        pv.tabs = PD_TABS.map((label, i) => {
+          const b = el("button", "pd-tab", (i + 1) + ". " + label);
+          b.type = "button"; b.setAttribute("role", "tab");
+          b.addEventListener("click", () => selectPaperTab(i));
+          tabs.append(b);
+          return b;
+        });
+        pv.body = el("div", "pd-body");
+        pv.body.setAttribute("role", "tabpanel");
+        pv.wrap.append(back, hero, tabs, pv.body);
+        pv.root.hidden = false;
+        pv.root.scrollTop = 0;
+        document.body.classList.add("pd-open");
+        selectPaperTab(0);
+        back.focus();
+      }
+
+      function closePaperDetail(wipe = false) {
+        if (!paperView.root) return false;
+        const wasOpen = !paperView.root.hidden;
+        paperView.root.hidden = true;
+        document.body.classList.remove("pd-open");
+        if (wipe) {
+          paperView.root.querySelectorAll("img").forEach((i) => i.removeAttribute("src"));
+          paperView.wrap.replaceChildren(); paperView.paper = null; paperView.row = null; paperView.body = null; paperView.tabs = [];
+        }
+        if (wasOpen && !wipe && paperView.lastFocus && document.contains(paperView.lastFocus)) paperView.lastFocus.focus();
+        return wasOpen;
+      }
+
+      function handlePaperKeyboard(event) {
+        if (!paperView.root || paperView.root.hidden) return false;
+        if (inspector.root && !inspector.root.hidden) return false;
+        if (event.key === "Escape") { event.preventDefault(); closePaperDetail(); return true; }
+        return false;
+      }
+
+      function pdDetails(title, buildFn, open = false) {
+        const d = el("details", "pd-details");
+        const s = el("summary", "", title);
+        const inner = el("div", "");
+        d.append(s, inner);
+        let built = false;
+        const build = () => { if (!built) { built = true; inner.append(buildFn()); } };
+        d.addEventListener("toggle", () => { if (d.open) build(); });
+        if (open) { d.open = true; build(); }
+        return d;
+      }
+
+      function selectPaperTab(i) {
+        const pv = paperView;
+        pv.tab = i;
+        pv.tabs.forEach((b, n) => { b.classList.toggle("active", n === i); b.setAttribute("aria-selected", String(n === i)); });
+        const p = pv.paper, row = pv.row;
+        const f = document.createDocumentFragment();
+        if (i === 0) {
+          f.append(el("h3", "pd-h3", "Paper's claimed numbers vs. ours"));
+          const tw = el("div", "pd-table-wrap");
+          const t = el("table", "pd-table");
+          const hr = el("tr");
+          for (const n of ["Claim", "Paper", "Ours", "Verdict", "Note"]) hr.append(el("th", "", n));
+          t.append(append(el("thead"), hr));
+          const tb = el("tbody");
+          for (const c of p.claims) {
+            const tr = el("tr");
+            const v = el("td", "");
+            v.append(el("span", "pd-v " + c.verdict, c.verdict === "match" ? "MATCH" : c.verdict === "miss" ? "MISS" : "NOT RUN"));
+            tr.append(el("td", "", c.metric), el("td", "", c.paper), el("td", "ours", c.ours), v, el("td", "", c.note));
+            tb.append(tr);
+          }
+          t.append(tb); tw.append(t); f.append(tw);
+          const passed = p.claims.filter((c) => c.verdict === "match").length;
+          f.append(el("p", "pd-src", passed + " of " + p.claims.length + " claims matched · Sources: " + p.sources.join(" · ")));
+          if (row && row.proof) {
+            f.append(el("h3", "pd-h3", "Proof & audit"));
+            f.append(pdDetails("Result trace & attribution", () => renderTraceTab(row)));
+            f.append(pdDetails("Actual source code", () => renderCodeTabFull(row)));
+            f.append(pdDetails("Full run audit — commands, exit status, stdout/stderr, PR", () => renderAuditTab(row)));
+          }
+        } else if (i === 1) {
+          if (row && row.proof) f.append(renderChatTab(row));
+          else f.append(el("p", "pd-plain", "No chat sessions recorded for this paper."));
+        } else if (i === 2) {
+          f.append(el("h3", "pd-h3", "Failure mode, mismatch or gap"));
+          if (!p.failure.length) f.append(el("p", "pd-plain", "No failure mode: this reproduction passed cleanly."));
+          else { const ul = el("ul", "pd-list"); for (const x of p.failure) ul.append(el("li", "", x)); f.append(ul); }
+        } else {
+          f.append(el("h3", "pd-h3", "What we're working on to fix it"));
+          const ul = el("ul", "pd-fix");
+          for (const x of p.fix) { const li = el("li", ""); li.append(el("span", "pd-state " + x.state, x.state === "done" ? "Done" : "Open"), el("span", "", x.text)); ul.append(li); }
+          if (!p.fix.length) f.append(el("p", "pd-plain", "Nothing open: no blocker on this paper."));
+          else f.append(ul);
+          f.append(el("p", "pd-src", "Drawn from: " + p.sources.join(" · ")));
+        }
+        pv.body.replaceChildren(f);
+      }
+
       /* Access tiers: team sessions see only the WSP Paper Replication view. */
       const TEAM_HIDE = ["video_to_physics", "nn_data", "agents", "timeline"];
       const tierState = { removed: [], title: null, pill: null, order: null };
@@ -5633,7 +5927,10 @@
           metrics,
           outputs,
           code_files: codeFiles,
-          media
+          media,
+          papers: normalizePapers(raw.papers),
+          harness: isRecord(raw.harness) ? { row: text(raw.harness.row), title: text(raw.harness.title), summary: text(raw.harness.summary), stats: text(raw.harness.stats) } : null,
+          compute_note: text(raw.compute_note)
         };
       }
 
@@ -6518,6 +6815,7 @@
       function lockViewer(options = {}) {
         const focus = options.focus !== false;
         closeInspector(true);
+        closePaperDetail(true);
         removeToolsNav();
         restoreTier();
         state.dataURL = null;
@@ -8061,6 +8359,7 @@
         }
 
         const fragment = document.createDocumentFragment();
+        const wspOutputs = document.createDocumentFragment();
 
         // Overview / headline / repositories.
 
@@ -8113,7 +8412,20 @@
 
         fragment.append(hero);
 
-        if (stream.visual_map) {
+        const paperFirst = key === "wsp" && stream.papers && stream.papers.length > 0;
+        if (paperFirst) {
+          fragment.append(createPaperGlance(stream.visual_map || { one_liner: "", bars: [], matrix: [], next_step: "" }));
+          if (stream.metrics.length) fragment.append(createMetricsGrid(stream.metrics));
+          fragment.append(createPaperGrid(stream));
+          if (stream.harness) fragment.append(createHarnessSection(stream));
+          const more = el("details", "pv-more");
+          more.append(el("summary", "", "Supporting logs · change & attribution ledger, all chat sessions, full reports"));
+          const mb = el("div", "pv-more-body");
+          more.append(mb);
+          let built = false;
+          more.addEventListener("toggle", () => { if (more.open && !built) { built = true; mb.append(createLedgerPanel(key), createWspChatPanel(), wspOutputs); } });
+          fragment.append(more);
+        } else if (stream.visual_map) {
           fragment.append(createGlancePanel(stream.visual_map, stream));
           fragment.append(createLedgerPanel(key));
           if (key === "wsp") {
@@ -8121,7 +8433,7 @@
           }
         }
 
-        if (stream.metrics.length) {
+        if (stream.metrics.length && !paperFirst) {
           fragment.append(
             createMetricsGrid(stream.metrics)
           );
@@ -8202,7 +8514,7 @@
           );
         }
 
-        fragment.append(outputsSection);
+        if (paperFirst) { wspOutputs.append(outputsSection); } else { fragment.append(outputsSection); }
 
         // Visual outputs only appear when media exists.
 
@@ -8287,7 +8599,7 @@
           );
         }
 
-        fragment.append(codeSection);
+        if (!(paperFirst && !stream.code_files.length)) fragment.append(codeSection);
 
         panel.replaceChildren(fragment);
 
@@ -9014,6 +9326,10 @@
         }
 
         if (handleInspectorKeyboard(event)) {
+          return;
+        }
+
+        if (handlePaperKeyboard(event)) {
           return;
         }
 
