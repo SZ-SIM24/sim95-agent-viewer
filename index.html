@@ -810,6 +810,146 @@
       overflow-wrap: anywhere;
     }
 
+
+    /* ---- At a Glance (visual_map) ---- */
+    .glance {
+      margin-top: 16px;
+      padding: 26px 28px 20px;
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      backdrop-filter: blur(24px) saturate(140%);
+    }
+    .glance-eyebrow {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .glance-goal {
+      margin-top: 10px;
+      color: var(--primary);
+      font-size: clamp(18px, 2.6vw, 23px);
+      font-weight: 650;
+      line-height: 1.35;
+      letter-spacing: -0.5px;
+      overflow-wrap: anywhere;
+    }
+    .glance-bars {
+      display: grid;
+      gap: 15px;
+      margin-top: 22px;
+    }
+    .gbar-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .gbar-label {
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 550;
+      overflow-wrap: anywhere;
+    }
+    .gbar-value {
+      flex: none;
+      margin-left: auto;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .gbar-track {
+      height: 7px;
+      margin-top: 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+    }
+    .gbar-fill {
+      display: block;
+      height: 100%;
+      min-width: 3px;
+      border-radius: 999px;
+      background: #9ca3af;
+    }
+    .gbar-fill.pass { background: #22c55e; }
+    .gbar-fill.warn { background: #f59e0b; }
+    .gbar-fill.fail { background: #ef4444; }
+    .gbar-fill.neutral { background: #c0c4cc; }
+    .gbar-note {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+    .glance-table-wrap {
+      margin-top: 24px;
+      overflow-x: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+    }
+    .glance-table {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .glance-table th {
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-align: left;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .glance-table td {
+      padding: 11px 14px;
+      color: var(--secondary);
+      line-height: 1.45;
+      vertical-align: top;
+      border-top: 1px solid var(--border-soft);
+    }
+    .glance-table td.g-item { color: var(--primary); font-weight: 550; }
+    .glance-table td.g-status { width: 1%; white-space: nowrap; }
+    .gpill {
+      display: inline-block;
+      min-width: 72px;
+      padding: 3px 10px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+    .gpill.pass { color: #4ade80; background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.32); }
+    .gpill.fail { color: #f87171; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.32); }
+    .gpill.blocked { color: #fbbf24; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.32); }
+    .gpill.pending { color: #c0c4cc; background: rgba(156, 163, 175, 0.10); border-color: rgba(156, 163, 175, 0.28); }
+    .glance-next {
+      margin-top: 16px;
+      color: var(--secondary);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .glance-next strong { color: var(--primary); font-weight: 650; margin-right: 6px; }
+    @media (max-width: 720px) {
+      .glance { padding: 20px 16px 16px; }
+      .glance-table { min-width: 0; }
+      .glance-table thead { display: none; }
+      .glance-table, .glance-table tbody, .glance-table tr, .glance-table td { display: block; width: 100%; }
+      .glance-table tr { padding: 11px 14px; border-top: 1px solid var(--border-soft); }
+      .glance-table tr:first-child { border-top: 0; }
+      .glance-table td { padding: 2px 0; border-top: 0; }
+      .glance-table td.g-status { width: auto; padding-bottom: 5px; }
+    }
+
     .repo-list {
       display: flex;
       align-items: center;
@@ -3939,6 +4079,58 @@
          Data normalization
       ================================================== */
 
+      const GLANCE_TONES = new Set(["pass", "fail", "warn", "neutral"]);
+      const GLANCE_STATUSES = new Set(["pass", "fail", "blocked", "pending"]);
+
+      function normalizeVisualMap(raw) {
+        if (!isRecord(raw)) {
+          return null;
+        }
+
+        const bars = asArray(raw.bars)
+          .filter(isRecord)
+          .map((bar) => {
+            const tone = text(bar.tone).trim().toLowerCase();
+            const pct = Number(bar.pct);
+
+            return {
+              label: display(bar.label, "Metric"),
+              value_text: text(bar.value_text),
+              pct: Number.isFinite(pct)
+                ? Math.min(100, Math.max(0, pct))
+                : 0,
+              tone: GLANCE_TONES.has(tone) ? tone : "neutral",
+              note: text(bar.note)
+            };
+          });
+
+        const matrix = asArray(raw.matrix)
+          .filter(isRecord)
+          .map((row) => {
+            const status = text(row.status).trim().toLowerCase();
+
+            return {
+              item: display(row.item, "Item"),
+              goal: text(row.goal),
+              status: GLANCE_STATUSES.has(status) ? status : "pending",
+              result: text(row.result)
+            };
+          });
+
+        const oneLiner = text(raw.one_liner).trim();
+
+        if (!oneLiner && !bars.length && !matrix.length) {
+          return null;
+        }
+
+        return {
+          one_liner: oneLiner,
+          bars,
+          matrix,
+          next_step: text(raw.next_step).trim()
+        };
+      }
+
       function normalizeWorkstream(raw, definition) {
         if (!isRecord(raw)) {
           return {
@@ -3947,6 +4139,7 @@
             status: "idle",
             headline: "",
             repos: [],
+            visual_map: null,
             metrics: [],
             outputs: [],
             code_files: [],
@@ -3955,6 +4148,7 @@
         }
 
         const status = text(raw.status).trim().toLowerCase();
+        const visualMap = normalizeVisualMap(raw.visual_map);
 
         const repos = asArray(raw.repos)
           .filter(isRecord)
@@ -4011,6 +4205,7 @@
               ? status
               : "unknown",
           headline: text(raw.headline),
+          visual_map: visualMap,
           repos,
           metrics,
           outputs,
@@ -6270,6 +6465,97 @@
          Workstream rendering
       ================================================== */
 
+      function createGlancePanel(map) {
+        const panel = el("section", "glance glass");
+        panel.setAttribute("aria-label", "At a glance");
+
+        panel.append(el("div", "glance-eyebrow", "At a glance"));
+
+        if (map.one_liner) {
+          panel.append(el("h3", "glance-goal", map.one_liner));
+        }
+
+        if (map.bars.length) {
+          const list = el("div", "glance-bars");
+
+          for (const bar of map.bars) {
+            const item = el("div", "gbar");
+            const head = el("div", "gbar-head");
+
+            head.append(
+              el("span", "gbar-label", bar.label),
+              el("span", "gbar-value", bar.value_text)
+            );
+
+            const track = el("div", "gbar-track");
+            track.setAttribute("role", "progressbar");
+            track.setAttribute("aria-label", bar.label);
+            track.setAttribute("aria-valuemin", "0");
+            track.setAttribute("aria-valuemax", "100");
+            track.setAttribute("aria-valuenow", String(Math.round(bar.pct)));
+            track.setAttribute("aria-valuetext", bar.value_text);
+
+            const fill = el("span", "gbar-fill " + bar.tone);
+            fill.style.width = bar.pct + "%";
+            track.append(fill);
+
+            item.append(head, track);
+
+            if (bar.note.trim()) {
+              item.append(el("div", "gbar-note", bar.note));
+            }
+
+            list.append(item);
+          }
+
+          panel.append(list);
+        }
+
+        if (map.matrix.length) {
+          const wrap = el("div", "glance-table-wrap");
+          const table = el("table", "glance-table");
+          const headRow = el("tr");
+
+          for (const name of ["Status", "Test", "Goal", "What happened"]) {
+            headRow.append(el("th", "", name));
+          }
+
+          table.append(append(el("thead"), headRow));
+
+          const body = el("tbody");
+
+          for (const row of map.matrix) {
+            const tr = el("tr");
+            const statusCell = el("td", "g-status");
+
+            statusCell.append(
+              el("span", "gpill " + row.status, row.status.toUpperCase())
+            );
+
+            tr.append(
+              statusCell,
+              el("td", "g-item", row.item),
+              el("td", "g-goal", row.goal),
+              el("td", "g-result", row.result)
+            );
+
+            body.append(tr);
+          }
+
+          table.append(body);
+          wrap.append(table);
+          panel.append(wrap);
+        }
+
+        if (map.next_step) {
+          const next = el("p", "glance-next");
+          next.append(el("strong", "", "Next:"), document.createTextNode(map.next_step));
+          panel.append(next);
+        }
+
+        return panel;
+      }
+
       function renderWorkstream(key, expandedKeys = new Set()) {
         if (!state.unlocked || !state.data) {
           return;
@@ -6317,9 +6603,13 @@
             ? "No current workstream summary has been published."
             : "This snapshot does not contain data for this workstream.";
 
-        hero.append(
-          el("p", "workstream-headline", headline)
-        );
+        // With an At-a-Glance map the long headline is dropped from the
+        // hero to keep the tab scannable.
+        if (!stream.visual_map) {
+          hero.append(
+            el("p", "workstream-headline", headline)
+          );
+        }
 
         if (stream.repos.length) {
           const repos = el("div", "repo-list");
@@ -6338,6 +6628,10 @@
         }
 
         fragment.append(hero);
+
+        if (stream.visual_map) {
+          fragment.append(createGlancePanel(stream.visual_map));
+        }
 
         if (stream.metrics.length) {
           fragment.append(
