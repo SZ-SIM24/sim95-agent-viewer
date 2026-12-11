@@ -1,0 +1,3889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none';">
+  <meta name="theme-color" content="#ffffff">
+  <title>Agent Activity</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      --white: #ffffff;
+      --surface: #fafafa;
+      --ink: #111111;
+      --secondary: #666666;
+      --muted: #888888;
+      --border: #eaeaea;
+      --border-strong: #d6d6d6;
+
+      --active: #16a34a;
+      --blocked: #d97706;
+      --idle: #a3a3a3;
+      --completed: #16a34a;
+      --decision: #111111;
+
+      --amber-bg: #fffbf5;
+      --amber-border: #f3e5cd;
+      --amber-ink: #92400e;
+
+      --radius: 8px;
+      --max-width: 1080px;
+
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                   Helvetica, Arial, sans-serif;
+      font-synthesis: none;
+      font-optical-sizing: auto;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--white);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      min-width: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      color: var(--ink);
+      background: var(--white);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button,
+    input,
+    select {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      cursor: wait;
+      opacity: 0.5;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    ::selection {
+      background: #e5e5e5;
+      color: var(--ink);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* --------------------------------------------------
+       Shared controls
+    -------------------------------------------------- */
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 10px 15px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--white);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .button:hover:not(:disabled) {
+      background: var(--surface);
+      border-color: var(--border-strong);
+    }
+
+    .button-primary {
+      color: var(--white);
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .button-primary:hover:not(:disabled) {
+      color: var(--white);
+      background: #303030;
+      border-color: #303030;
+    }
+
+    .input {
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--white);
+      outline: none;
+      font-size: 16px;
+      transition: border-color 140ms ease;
+    }
+
+    .input::placeholder {
+      color: var(--muted);
+    }
+
+    .input:focus {
+      border-color: var(--secondary);
+    }
+
+    .input[aria-invalid="true"] {
+      border-color: var(--blocked);
+    }
+
+    .input-label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--secondary);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      flex: 0 0 7px;
+      border-radius: 50%;
+      background: var(--idle);
+    }
+
+    .status-dot.active,
+    .status-dot.completed {
+      background: var(--active);
+    }
+
+    .status-dot.blocked {
+      background: var(--blocked);
+    }
+
+    .status-dot.idle {
+      background: var(--idle);
+    }
+
+    .status-dot.decision {
+      background: var(--decision);
+    }
+
+    .status-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .status-label.blocked {
+      color: var(--amber-ink);
+    }
+
+    .spinner {
+      animation: spin 850ms linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* --------------------------------------------------
+       Lock screen
+    -------------------------------------------------- */
+
+    .lock-screen {
+      display: grid;
+      min-height: 100vh;
+      min-height: 100dvh;
+      place-items: center;
+      padding:
+        max(24px, env(safe-area-inset-top))
+        max(24px, env(safe-area-inset-right))
+        max(24px, env(safe-area-inset-bottom))
+        max(24px, env(safe-area-inset-left));
+      background: var(--surface);
+    }
+
+    .lock-container {
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .unlock-card {
+      padding: 32px 26px 26px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .lock-symbol {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      margin-bottom: 26px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--ink);
+    }
+
+    .unlock-title {
+      font-size: 28px;
+      line-height: 1.15;
+      letter-spacing: -1.3px;
+      font-weight: 600;
+    }
+
+    .unlock-subtitle {
+      margin-top: 8px;
+      color: var(--secondary);
+      font-size: 14px;
+    }
+
+    .unlock-form {
+      margin-top: 32px;
+    }
+
+    .password-wrapper {
+      position: relative;
+    }
+
+    .password-wrapper .input {
+      padding-right: 48px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--secondary);
+    }
+
+    .password-toggle:hover {
+      color: var(--ink);
+    }
+
+    .unlock-button {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 12px;
+    }
+
+    .unlock-error {
+      margin-top: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--amber-ink);
+      overflow-wrap: anywhere;
+    }
+
+    .lock-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.1px;
+    }
+
+    /* --------------------------------------------------
+       Application layout
+    -------------------------------------------------- */
+
+    .app {
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    .app-header {
+      padding-top: max(28px, env(safe-area-inset-top));
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 20px;
+    }
+
+    .header-title {
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+    }
+
+    .header-meta {
+      margin-top: 12px;
+      color: var(--secondary);
+      font-size: 11px;
+      line-height: 1.7;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .updated-label {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .updated-time {
+      display: block;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-actions .button {
+      min-width: 86px;
+    }
+
+    .main-content {
+      padding-top: 26px;
+      padding-bottom: max(40px, env(safe-area-inset-bottom));
+    }
+
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 13px 15px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--secondary);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .notice svg {
+      margin-top: 2px;
+    }
+
+    .notice.error {
+      color: var(--amber-ink);
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+    }
+
+    /* --------------------------------------------------
+       Metrics
+    -------------------------------------------------- */
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .metric {
+      min-width: 0;
+      padding: 20px 17px;
+      background: var(--white);
+    }
+
+    .metric:nth-child(odd) {
+      border-right: 1px solid var(--border);
+    }
+
+    .metric:nth-child(-n+2) {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--secondary);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .metric-value {
+      display: block;
+      margin-top: 12px;
+      font-size: 34px;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: -1.8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* --------------------------------------------------
+       Tabs
+    -------------------------------------------------- */
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-top: 30px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-button {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 2px;
+      border: 0;
+      background: transparent;
+      color: var(--secondary);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .tab-button:hover {
+      color: var(--ink);
+    }
+
+    .tab-button[aria-selected="true"] {
+      color: var(--ink);
+    }
+
+    .tab-button[aria-selected="true"]::after {
+      position: absolute;
+      right: 0;
+      bottom: -1px;
+      left: 0;
+      height: 2px;
+      background: var(--ink);
+      content: "";
+    }
+
+    .tab-panel {
+      padding-top: 25px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      line-height: 1.3;
+      font-weight: 600;
+      letter-spacing: -0.65px;
+    }
+
+    .result-count {
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    /* --------------------------------------------------
+       Filters
+    -------------------------------------------------- */
+
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .search-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .search-icon {
+      position: absolute;
+      top: 50%;
+      left: 13px;
+      color: var(--muted);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .search-input {
+      padding-left: 39px;
+      padding-right: 13px;
+      min-height: 44px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 8px 13px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--white);
+      color: var(--secondary);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .filter-pill:hover {
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .filter-pill[aria-pressed="true"] {
+      color: var(--white);
+      border-color: var(--ink);
+      background: var(--ink);
+    }
+
+    .filter-pill .status-dot {
+      width: 6px;
+      height: 6px;
+      flex-basis: 6px;
+    }
+
+    .select-wrapper {
+      position: relative;
+      min-width: 0;
+    }
+
+    .select-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 11px 38px 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--white);
+      appearance: none;
+      -webkit-appearance: none;
+      font-size: 16px;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      color: var(--secondary);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    /* --------------------------------------------------
+       Agent cards
+    -------------------------------------------------- */
+
+    .agent-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .agent-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--white);
+    }
+
+    .agent-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 18px;
+    }
+
+    .agent-identity {
+      min-width: 0;
+    }
+
+    .agent-name {
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: -0.4px;
+      overflow-wrap: anywhere;
+    }
+
+    .agent-lane {
+      margin-top: 4px;
+      color: var(--secondary);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .agent-card-header .status-label {
+      padding-top: 5px;
+    }
+
+    .agent-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 17px;
+      padding: 18px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .field-label {
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .field-content {
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    .field-content.empty {
+      color: var(--muted);
+    }
+
+    .completed-content {
+      color: var(--secondary);
+    }
+
+    .blocker-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--amber-border);
+      border-radius: 5px;
+      background: var(--amber-bg);
+    }
+
+    .blocker-box .status-dot {
+      margin-top: 5px;
+    }
+
+    .blocker-text {
+      min-width: 0;
+    }
+
+    .blocker-box .field-label,
+    .blocker-box .field-content {
+      color: var(--amber-ink);
+    }
+
+    .agent-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 15px;
+      border-top: 1px solid var(--border);
+    }
+
+    .agent-footer-label {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .agent-footer-time {
+      color: var(--secondary);
+      font-size: 11px;
+      line-height: 1.7;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .agent-footer-time span {
+      display: block;
+    }
+
+    /* --------------------------------------------------
+       Timeline
+    -------------------------------------------------- */
+
+    .timeline-list {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .timeline-list:empty {
+      display: none;
+    }
+
+    .timeline-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 12px minmax(0, 1fr);
+      gap: 12px;
+      padding: 20px 16px;
+      background: var(--white);
+    }
+
+    .timeline-item + .timeline-item {
+      border-top: 1px solid var(--border);
+    }
+
+    .timeline-marker {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 7px;
+    }
+
+    .timeline-marker::before {
+      position: absolute;
+      top: -21px;
+      bottom: -21px;
+      left: 50%;
+      width: 1px;
+      background: var(--border);
+      content: "";
+    }
+
+    .timeline-item:first-child .timeline-marker::before {
+      top: 7px;
+    }
+
+    .timeline-item:last-child .timeline-marker::before {
+      bottom: auto;
+      height: 31px;
+    }
+
+    .timeline-item:only-child .timeline-marker::before {
+      display: none;
+    }
+
+    .timeline-marker .status-dot {
+      z-index: 1;
+      width: 8px;
+      height: 8px;
+      flex-basis: 8px;
+      outline: 4px solid var(--white);
+    }
+
+    .timeline-content {
+      min-width: 0;
+    }
+
+    .timeline-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .timeline-time {
+      color: var(--secondary);
+      font-size: 11px;
+      line-height: 1.65;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .timeline-time span {
+      display: block;
+    }
+
+    .timeline-tags {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .agent-pill {
+      display: inline-block;
+      max-width: 100%;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--ink);
+      background: var(--surface);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .event-type {
+      color: var(--secondary);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+
+    .event-type.blocked {
+      color: var(--amber-ink);
+    }
+
+    .timeline-summary {
+      margin-top: 12px;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    /* --------------------------------------------------
+       Empty state and footer
+    -------------------------------------------------- */
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      text-align: center;
+    }
+
+    .empty-state svg {
+      margin-bottom: 14px;
+      color: var(--muted);
+    }
+
+    .empty-title {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .empty-description {
+      margin-top: 5px;
+      color: var(--secondary);
+      font-size: 12px;
+    }
+
+    .app-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 20px;
+      margin-top: 32px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .footer-security {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* --------------------------------------------------
+       Tablet / desktop
+    -------------------------------------------------- */
+
+    @media (min-width: 600px) {
+      .container {
+        padding-left: 30px;
+        padding-right: 30px;
+      }
+
+      .unlock-card {
+        padding: 36px;
+      }
+
+      .app-header {
+        padding-top: 38px;
+        padding-bottom: 30px;
+      }
+
+      .header-inner {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .header-title {
+        font-size: 36px;
+        letter-spacing: -1.8px;
+      }
+
+      .main-content {
+        padding-top: 32px;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .metric {
+        padding: 23px 20px;
+      }
+
+      .metric:nth-child(n) {
+        border-right: 1px solid var(--border);
+        border-bottom: 0;
+      }
+
+      .metric:last-child {
+        border-right: 0;
+      }
+
+      .metric-value {
+        font-size: 40px;
+        margin-top: 15px;
+      }
+
+      .metric-label {
+        font-size: 12px;
+      }
+
+      .tabs {
+        margin-top: 36px;
+      }
+
+      .tab-panel {
+        padding-top: 28px;
+      }
+
+      .agent-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .agent-card {
+        padding: 23px;
+      }
+
+      .timeline-item {
+        padding: 24px;
+        gap: 16px;
+      }
+
+      .timeline-marker::before {
+        top: -25px;
+        bottom: -25px;
+      }
+
+      .timeline-meta {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+
+      .timeline-tags {
+        justify-content: flex-end;
+      }
+
+      .timeline-summary {
+        font-size: 14px;
+      }
+
+      .input,
+      .select-input {
+        font-size: 14px;
+      }
+    }
+
+    @media (min-width: 800px) {
+      .container {
+        padding-left: 40px;
+        padding-right: 40px;
+      }
+
+      .app-header {
+        padding-top: 48px;
+      }
+
+      .header-title {
+        font-size: 40px;
+        letter-spacing: -2px;
+      }
+
+      .header-meta {
+        font-size: 12px;
+      }
+
+      .updated-time {
+        display: inline;
+      }
+
+      .updated-time + .updated-time::before {
+        margin: 0 7px;
+        color: var(--border-strong);
+        content: "/";
+      }
+
+      .metric {
+        padding: 27px 24px;
+      }
+
+      .metric-value {
+        font-size: 44px;
+      }
+
+      .toolbar {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .search-wrapper {
+        max-width: 320px;
+      }
+
+      .select-wrapper {
+        width: 240px;
+        flex-shrink: 0;
+      }
+
+      .filter-group {
+        justify-content: flex-end;
+      }
+
+      .agent-list {
+        gap: 16px;
+      }
+
+      .agent-card {
+        padding: 25px;
+      }
+
+      .section-title {
+        font-size: 23px;
+      }
+
+      .timeline-item {
+        grid-template-columns: 12px minmax(0, 1fr);
+        padding: 26px;
+      }
+
+      .timeline-marker::before {
+        top: -27px;
+        bottom: -27px;
+      }
+    }
+
+    @media (max-width: 359px) {
+      .container {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .unlock-card {
+        padding: 25px 20px;
+      }
+
+      .filter-pill {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      .agent-card {
+        padding: 16px;
+      }
+
+      .metric {
+        padding: 18px 14px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+
+    @media print {
+      body {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ==================================================
+       Lock screen
+  =================================================== -->
+
+  <main id="lockScreen" class="lock-screen">
+    <div class="lock-container">
+
+      <section class="unlock-card" aria-labelledby="unlockTitle">
+
+        <div class="lock-symbol" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="1.5"
+               stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="10" width="14" height="11" rx="2"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+            <path d="M12 14v3"></path>
+          </svg>
+        </div>
+
+        <h1 id="unlockTitle" class="unlock-title">Agent Activity</h1>
+        <p class="unlock-subtitle">Private ops viewer</p>
+
+        <form id="unlockForm" class="unlock-form" autocomplete="off">
+
+          <label for="passwordInput" class="input-label">Password</label>
+
+          <div class="password-wrapper">
+            <input
+              id="passwordInput"
+              class="input"
+              type="password"
+              placeholder="Enter password"
+              autocomplete="current-password"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              aria-describedby="unlockError"
+              required
+            >
+
+            <button
+              id="passwordToggle"
+              class="password-toggle"
+              type="button"
+              aria-label="Show password"
+              aria-pressed="false"
+            >
+              <svg id="eyeIcon" width="18" height="18" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="1.5"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+
+              <svg id="eyeOffIcon" width="18" height="18" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="1.5"
+                   stroke-linecap="round" stroke-linejoin="round" hidden>
+                <path d="M3 3l18 18"></path>
+                <path d="M10.6 10.7a2 2 0 0 0 2.7 2.7"></path>
+                <path d="M9.8 5.3A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.3 4.1"></path>
+                <path d="M6.4 6.4A17.5 17.5 0 0 0 2 12s3.5 7 10 7a10.5 10.5 0 0 0 5.6-1.6"></path>
+              </svg>
+            </button>
+          </div>
+
+          <button id="unlockButton" class="button button-primary unlock-button"
+                  type="submit">
+            <svg id="unlockSpinner" class="spinner" width="15" height="15"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" hidden>
+              <path d="M21 12a9 9 0 1 1-9-9"></path>
+            </svg>
+            <span id="unlockButtonText">Unlock</span>
+          </button>
+
+          <p id="unlockError" class="unlock-error" role="alert" hidden></p>
+
+        </form>
+      </section>
+
+      <p class="lock-footer">
+        <svg width="12" height="12" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+        AES-256-GCM encrypted
+      </p>
+
+    </div>
+  </main>
+
+  <!-- ==================================================
+       Unlocked application
+  =================================================== -->
+
+  <div id="app" class="app" hidden>
+
+    <header class="app-header">
+      <div class="container header-inner">
+
+        <div>
+          <h1 id="appTitle" class="header-title" tabindex="-1">
+            Agent Activity
+          </h1>
+
+          <div class="header-meta">
+            <span class="updated-label">Last updated</span>
+            <span id="updatedET" class="updated-time"></span>
+            <span id="updatedParis" class="updated-time"></span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+
+          <button id="refreshButton" class="button" type="button">
+            <svg id="refreshIcon" width="15" height="15" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="1.6"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <path d="M20 7v5h-5"></path>
+              <path d="M4 17v-5h5"></path>
+              <path d="M6.2 7A7.5 7.5 0 0 1 19.5 11"></path>
+              <path d="M4.5 13A7.5 7.5 0 0 0 17.8 17"></path>
+            </svg>
+            <span id="refreshButtonText">Refresh</span>
+          </button>
+
+          <button id="lockButton" class="button" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="1.6"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <rect x="5" y="10" width="14" height="11" rx="2"></rect>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+            </svg>
+            Lock
+          </button>
+
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+        <svg width="15" height="15" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 11v5"></path>
+          <path d="M12 7h.01"></path>
+        </svg>
+        <span id="noticeText"></span>
+      </div>
+
+      <!-- Summary metrics -->
+
+      <section class="metrics" aria-label="Activity overview">
+
+        <div class="metric">
+          <div class="metric-label">
+            <span class="status-dot active" aria-hidden="true"></span>
+            Active Now
+          </div>
+          <span id="metricActive" class="metric-value">—</span>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">Recent Completions</div>
+          <span id="metricCompleted" class="metric-value">—</span>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">
+            <span class="status-dot blocked" aria-hidden="true"></span>
+            Blockers
+          </div>
+          <span id="metricBlocked" class="metric-value">—</span>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">Total Agents</div>
+          <span id="metricTotal" class="metric-value">—</span>
+        </div>
+
+      </section>
+
+      <!-- Tabs -->
+
+      <nav class="tabs" role="tablist" aria-label="Activity views">
+
+        <button id="agentsTab"
+                class="tab-button"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="agentsPanel"
+                tabindex="0">
+          <svg width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          Agents
+        </button>
+
+        <button id="timelineTab"
+                class="tab-button"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="timelinePanel"
+                tabindex="-1">
+          <svg width="16" height="16" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          Timeline
+        </button>
+
+      </nav>
+
+      <!-- Agents panel -->
+
+      <section id="agentsPanel"
+               class="tab-panel"
+               role="tabpanel"
+               aria-labelledby="agentsTab">
+
+        <div class="section-heading">
+          <h2 class="section-title">Agents</h2>
+          <span id="agentCount" class="result-count" aria-live="polite"></span>
+        </div>
+
+        <div class="toolbar">
+
+          <div class="search-wrapper">
+            <label for="agentSearch" class="sr-only">Search agents</label>
+
+            <svg class="search-icon" width="16" height="16"
+                 viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5"></circle>
+              <path d="m16 16 4 4"></path>
+            </svg>
+
+            <input id="agentSearch"
+                   class="input search-input"
+                   type="search"
+                   placeholder="Search agents..."
+                   autocomplete="off"
+                   spellcheck="false">
+          </div>
+
+          <div id="agentFilters" class="filter-group"
+               role="group" aria-label="Filter by agent status">
+
+            <button type="button" class="filter-pill"
+                    data-status="all" aria-pressed="true">
+              All
+            </button>
+
+            <button type="button" class="filter-pill"
+                    data-status="active" aria-pressed="false">
+              <span class="status-dot active" aria-hidden="true"></span>
+              Active
+            </button>
+
+            <button type="button" class="filter-pill"
+                    data-status="blocked" aria-pressed="false">
+              <span class="status-dot blocked" aria-hidden="true"></span>
+              Blocked
+            </button>
+
+            <button type="button" class="filter-pill"
+                    data-status="idle" aria-pressed="false">
+              <span class="status-dot idle" aria-hidden="true"></span>
+              Idle
+            </button>
+
+          </div>
+        </div>
+
+        <div id="agentList" class="agent-list"></div>
+
+        <div id="agentsEmpty" class="empty-state" hidden>
+          <svg width="25" height="25" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="1.4"
+               stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5"></circle>
+            <path d="m16 16 4 4"></path>
+          </svg>
+          <p class="empty-title">No agents found</p>
+          <p id="agentsEmptyDescription" class="empty-description">
+            Try a different search or status filter.
+          </p>
+        </div>
+
+      </section>
+
+      <!-- Timeline panel -->
+
+      <section id="timelinePanel"
+               class="tab-panel"
+               role="tabpanel"
+               aria-labelledby="timelineTab"
+               hidden>
+
+        <div class="section-heading">
+          <h2 class="section-title">What Happened</h2>
+          <span id="timelineCount" class="result-count"
+                aria-live="polite"></span>
+        </div>
+
+        <div class="toolbar">
+
+          <div class="select-wrapper">
+            <label for="timelineAgent" class="sr-only">
+              Filter timeline by agent
+            </label>
+
+            <select id="timelineAgent" class="select-input">
+              <option value="">All agents</option>
+            </select>
+
+            <svg class="select-chevron" width="14" height="14"
+                 viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </div>
+
+          <div id="timelineFilters" class="filter-group"
+               role="group" aria-label="Filter by event type">
+
+            <button type="button" class="filter-pill"
+                    data-type="all" aria-pressed="true">
+              All
+            </button>
+
+            <button type="button" class="filter-pill"
+                    data-type="active" aria-pressed="false">
+              Active
+            </button>
+
+            <button type="button" class="filter-pill"
+                    data-type="completed" aria-pressed="false">
+              Completed
+            </button>
+
+            <button type="button" class="filter-pill"
+                    data-type="blocked" aria-pressed="false">
+              Blocked
+            </button>
+
+            <button type="button" class="filter-pill"
+                    data-type="decision" aria-pressed="false">
+              Decision
+            </button>
+
+          </div>
+        </div>
+
+        <div id="timelineList" class="timeline-list"
+             aria-label="Activity events"></div>
+
+        <div id="timelineEmpty" class="empty-state" hidden>
+          <svg width="25" height="25" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="1.4"
+               stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          <p class="empty-title">No events found</p>
+          <p id="timelineEmptyDescription" class="empty-description">
+            Try a different agent or event filter.
+          </p>
+        </div>
+
+      </section>
+
+      <footer class="app-footer">
+        <span>Private operations viewer</span>
+
+        <span class="footer-security">
+          <svg width="12" height="12" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <rect x="5" y="10" width="14" height="11" rx="2"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+          </svg>
+          Decrypted locally
+        </span>
+      </footer>
+
+    </main>
+  </div>
+
+  <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /*
+       * AGENT ACTIVITY VIEWER
+       *
+       * Requirements:
+       *   - Serve index.html over HTTPS or localhost.
+       *   - Place data.enc.json in the same directory.
+       *   - Envelope version: 1
+       *   - KDF: PBKDF2-SHA256
+       *   - Iterations: 310000
+       *   - Encryption: AES-256-GCM
+       *   - Authentication tag: 128 bits, appended to ciphertext.
+       *
+       * Refresh requires the original salt and iteration count.
+       * Each encrypted update MUST use a fresh, unique IV for
+       * the same AES-GCM key. A 12-byte random IV is recommended.
+       * If the salt changes, the user must lock and unlock again.
+       *
+       * Security model:
+       *   - Password-based encryption, not server authentication.
+       *   - No plaintext or key persisted in browser storage.
+       *   - No external scripts, fonts, analytics, or services.
+       *   - All decrypted content rendered with textContent.
+       *   - Lock removes plaintext DOM and application references.
+       *
+       * Limitations:
+       *   - JavaScript cannot guarantee physical memory erasure.
+       *   - Weak passwords remain vulnerable to offline guessing.
+       *   - A compromised host/browser can capture the password.
+       *   - HTTP cache headers and server-side access controls
+       *     should be configured separately.
+       */
+
+      const CONFIG = Object.freeze({
+        dataURL: "./data.enc.json",
+        envelopeVersion: 1,
+        kdf: "PBKDF2-SHA256",
+        iterations: 310000,
+        keyLength: 256,
+        tagLength: 128,
+        fetchTimeout: 20000,
+        maxPayloadBytes: 32 * 1024 * 1024
+      });
+
+      const $ = (id) => document.getElementById(id);
+
+      const refs = {
+        lockScreen: $("lockScreen"),
+        unlockForm: $("unlockForm"),
+        passwordInput: $("passwordInput"),
+        passwordToggle: $("passwordToggle"),
+        unlockButton: $("unlockButton"),
+        unlockButtonText: $("unlockButtonText"),
+        unlockSpinner: $("unlockSpinner"),
+        unlockError: $("unlockError"),
+        eyeIcon: $("eyeIcon"),
+        eyeOffIcon: $("eyeOffIcon"),
+
+        app: $("app"),
+        appTitle: $("appTitle"),
+        refreshButton: $("refreshButton"),
+        refreshButtonText: $("refreshButtonText"),
+        refreshIcon: $("refreshIcon"),
+        lockButton: $("lockButton"),
+
+        updatedET: $("updatedET"),
+        updatedParis: $("updatedParis"),
+
+        metricActive: $("metricActive"),
+        metricCompleted: $("metricCompleted"),
+        metricBlocked: $("metricBlocked"),
+        metricTotal: $("metricTotal"),
+
+        agentsTab: $("agentsTab"),
+        timelineTab: $("timelineTab"),
+        agentsPanel: $("agentsPanel"),
+        timelinePanel: $("timelinePanel"),
+
+        agentSearch: $("agentSearch"),
+        agentFilters: $("agentFilters"),
+        agentList: $("agentList"),
+        agentCount: $("agentCount"),
+        agentsEmpty: $("agentsEmpty"),
+        agentsEmptyDescription: $("agentsEmptyDescription"),
+
+        timelineAgent: $("timelineAgent"),
+        timelineFilters: $("timelineFilters"),
+        timelineList: $("timelineList"),
+        timelineCount: $("timelineCount"),
+        timelineEmpty: $("timelineEmpty"),
+        timelineEmptyDescription: $("timelineEmptyDescription"),
+
+        notice: $("notice"),
+        noticeText: $("noticeText"),
+        announcer: $("announcer")
+      };
+
+      const state = {
+        key: null,
+        salt: null,
+        iterations: null,
+        data: null,
+
+        unlocked: false,
+        unlocking: false,
+        refreshing: false,
+
+        activeTab: "agents",
+        agentStatus: "all",
+        search: "",
+        timelineAgent: "",
+        timelineType: "all",
+
+        generation: 0,
+        controller: null
+      };
+
+      const numberFormatter = new Intl.NumberFormat("en-US");
+
+      const validAgentStatuses = new Set([
+        "active",
+        "blocked",
+        "idle"
+      ]);
+
+      const validEventTypes = new Set([
+        "active",
+        "completed",
+        "blocked",
+        "decision"
+      ]);
+
+      const statusPriority = {
+        active: 0,
+        blocked: 1,
+        idle: 2
+      };
+
+      const MONTHS = {
+        jan: 0, january: 0,
+        feb: 1, february: 1,
+        mar: 2, march: 2,
+        apr: 3, april: 3,
+        may: 4,
+        jun: 5, june: 5,
+        jul: 6, july: 6,
+        aug: 7, august: 7,
+        sep: 8, sept: 8, september: 8,
+        oct: 9, october: 9,
+        nov: 10, november: 10,
+        dec: 11, december: 11
+      };
+
+      const dateFormatters = new Map();
+
+      class ViewerError extends Error {
+        constructor(code, message) {
+          super(message);
+          this.name = "ViewerError";
+          this.code = code;
+        }
+      }
+
+      /* ------------------------------------------------
+         General utilities
+      ------------------------------------------------ */
+
+      function isRecord(value) {
+        return value !== null &&
+               typeof value === "object" &&
+               !Array.isArray(value);
+      }
+
+      function toText(value) {
+        if (typeof value === "string") {
+          return value.trim();
+        }
+
+        if (typeof value === "number" && Number.isFinite(value)) {
+          return String(value);
+        }
+
+        if (typeof value === "boolean") {
+          return String(value);
+        }
+
+        return "";
+      }
+
+      function displayText(value, fallback = "—") {
+        return toText(value) || fallback;
+      }
+
+      function capitalize(value) {
+        const text = toText(value);
+
+        return text
+          ? text.charAt(0).toUpperCase() + text.slice(1)
+          : "";
+      }
+
+      function normalizeSearch(value) {
+        return toText(value)
+          .normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
+      }
+
+      function createElement(tag, className = "", text = null) {
+        const element = document.createElement(tag);
+
+        if (className) {
+          element.className = className;
+        }
+
+        if (text !== null && text !== undefined) {
+          element.textContent = String(text);
+        }
+
+        return element;
+      }
+
+      function announce(message) {
+        refs.announcer.textContent = message;
+      }
+
+      function formatCount(value) {
+        if (!Number.isSafeInteger(value) || value < 0) {
+          return "—";
+        }
+
+        return numberFormatter.format(value);
+      }
+
+      function safeCount(value, fallback) {
+        return Number.isSafeInteger(value) && value >= 0
+          ? value
+          : fallback;
+      }
+
+      function equalBytes(a, b) {
+        if (!a || !b || a.length !== b.length) {
+          return false;
+        }
+
+        let difference = 0;
+
+        for (let i = 0; i < a.length; i++) {
+          difference |= a[i] ^ b[i];
+        }
+
+        return difference === 0;
+      }
+
+      function wipeBytes(bytes) {
+        if (bytes instanceof Uint8Array) {
+          bytes.fill(0);
+        }
+      }
+
+      function ensureCurrent(generation) {
+        if (generation !== state.generation) {
+          throw new DOMException("Operation cancelled", "AbortError");
+        }
+      }
+
+      function setPressedFilter(container, attribute, selectedValue) {
+        container.querySelectorAll("button").forEach((button) => {
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset[attribute] === selectedValue)
+          );
+        });
+      }
+
+      function createStatusDot(status) {
+        const allowed = new Set([
+          "active",
+          "blocked",
+          "idle",
+          "completed",
+          "decision"
+        ]);
+
+        const safeStatus = allowed.has(status) ? status : "idle";
+
+        const dot = createElement(
+          "span",
+          "status-dot " + safeStatus
+        );
+
+        dot.setAttribute("aria-hidden", "true");
+        return dot;
+      }
+
+      /* ------------------------------------------------
+         Base64 decoding
+      ------------------------------------------------ */
+
+      function decodeBase64(value, fieldName) {
+        if (typeof value !== "string" || value.length === 0) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Invalid encrypted data: missing " + fieldName + "."
+          );
+        }
+
+        let normalized = value.replace(/\s+/g, "");
+
+        if (
+          normalized.length === 0 ||
+          normalized.length % 4 === 1 ||
+          !/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)
+        ) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Invalid base64 in " + fieldName + "."
+          );
+        }
+
+        if (normalized.includes("=") && normalized.length % 4 !== 0) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Invalid base64 padding in " + fieldName + "."
+          );
+        }
+
+        while (normalized.length % 4 !== 0) {
+          normalized += "=";
+        }
+
+        let binary;
+
+        try {
+          binary = atob(normalized);
+        } catch {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Invalid base64 in " + fieldName + "."
+          );
+        }
+
+        const bytes = new Uint8Array(binary.length);
+
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+
+        binary = null;
+
+        return bytes;
+      }
+
+      /* ------------------------------------------------
+         Crypto and envelope validation
+      ------------------------------------------------ */
+
+      function assertCryptoAvailable() {
+        if (
+          !window.isSecureContext ||
+          !window.crypto ||
+          !window.crypto.subtle ||
+          typeof TextEncoder === "undefined" ||
+          typeof TextDecoder === "undefined"
+        ) {
+          throw new ViewerError(
+            "CRYPTO",
+            "Secure encryption is unavailable. Open this viewer over HTTPS or localhost."
+          );
+        }
+      }
+
+      function validateEnvelope(envelope) {
+        if (!isRecord(envelope)) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "The encrypted data file has an invalid format."
+          );
+        }
+
+        if (envelope.v !== CONFIG.envelopeVersion) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Unsupported encrypted data version."
+          );
+        }
+
+        if (envelope.kdf !== CONFIG.kdf) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Unsupported key derivation algorithm."
+          );
+        }
+
+        if (envelope.iterations !== CONFIG.iterations) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Unexpected PBKDF2 iteration count."
+          );
+        }
+
+        const salt = decodeBase64(envelope.salt, "salt");
+        const iv = decodeBase64(envelope.iv, "iv");
+        const ciphertext = decodeBase64(
+          envelope.ciphertext,
+          "ciphertext"
+        );
+
+        if (salt.length < 16 || salt.length > 1024) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Invalid encryption salt. Expected at least 16 bytes."
+          );
+        }
+
+        // Accept common Web Crypto AES-GCM IV lengths.
+        // Producers should use a unique 12-byte IV for each encryption.
+        if (iv.length < 12 || iv.length > 128) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "Invalid AES-GCM initialization vector."
+          );
+        }
+
+        if (ciphertext.length <= CONFIG.tagLength / 8) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "The encrypted payload is incomplete."
+          );
+        }
+
+        if (ciphertext.length > CONFIG.maxPayloadBytes) {
+          throw new ViewerError(
+            "ENVELOPE",
+            "The encrypted payload exceeds the viewer's size limit."
+          );
+        }
+
+        return {
+          version: envelope.v,
+          iterations: envelope.iterations,
+          salt,
+          iv,
+          ciphertext
+        };
+      }
+
+      async function fetchEnvelope(generation) {
+        ensureCurrent(generation);
+
+        const controller = new AbortController();
+        state.controller = controller;
+
+        let timedOut = false;
+
+        const timeout = window.setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, CONFIG.fetchTimeout);
+
+        try {
+          const response = await fetch(CONFIG.dataURL, {
+            method: "GET",
+            cache: "no-store",
+            credentials: "same-origin",
+            redirect: "error",
+            signal: controller.signal,
+            headers: {
+              "Accept": "application/json"
+            }
+          });
+
+          ensureCurrent(generation);
+
+          if (!response.ok) {
+            if (response.status === 404) {
+              throw new ViewerError(
+                "FETCH",
+                "Encrypted data not found. Place data.enc.json beside index.html."
+              );
+            }
+
+            throw new ViewerError(
+              "FETCH",
+              "Unable to load encrypted data (HTTP " +
+                response.status + ")."
+            );
+          }
+
+          const maxEncodedSize =
+            Math.ceil(CONFIG.maxPayloadBytes * 4 / 3) + 65536;
+
+          const lengthHeader = response.headers.get("Content-Length");
+          const declaredLength = Number(lengthHeader);
+
+          if (
+            lengthHeader !== null &&
+            Number.isFinite(declaredLength) &&
+            declaredLength > maxEncodedSize
+          ) {
+            throw new ViewerError(
+              "ENVELOPE",
+              "The encrypted data file is too large."
+            );
+          }
+
+          let raw;
+
+          // Enforce the size limit during streaming where supported.
+          if (response.body && typeof response.body.getReader === "function") {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8", { fatal: true });
+
+            let received = 0;
+            const chunks = [];
+
+            try {
+              while (true) {
+                const result = await reader.read();
+
+                ensureCurrent(generation);
+
+                if (result.done) {
+                  break;
+                }
+
+                received += result.value.byteLength;
+
+                if (received > maxEncodedSize) {
+                  controller.abort();
+
+                  throw new ViewerError(
+                    "ENVELOPE",
+                    "The encrypted data file is too large."
+                  );
+                }
+
+                chunks.push(
+                  decoder.decode(result.value, { stream: true })
+                );
+              }
+
+              chunks.push(decoder.decode());
+              raw = chunks.join("");
+
+            } finally {
+              reader.releaseLock();
+            }
+
+          } else {
+            raw = await response.text();
+
+            if (raw.length > maxEncodedSize) {
+              throw new ViewerError(
+                "ENVELOPE",
+                "The encrypted data file is too large."
+              );
+            }
+          }
+
+          ensureCurrent(generation);
+
+          let envelope;
+
+          try {
+            envelope = JSON.parse(raw);
+          } catch {
+            throw new ViewerError(
+              "ENVELOPE",
+              "The encrypted data file is not valid JSON."
+            );
+          }
+
+          raw = null;
+
+          return validateEnvelope(envelope);
+
+        } catch (error) {
+          ensureCurrent(generation);
+
+          if (timedOut) {
+            throw new ViewerError(
+              "FETCH",
+              "The request timed out. Please try again."
+            );
+          }
+
+          if (error instanceof ViewerError) {
+            throw error;
+          }
+
+          if (error.name === "AbortError") {
+            throw error;
+          }
+
+          throw new ViewerError(
+            "FETCH",
+            "Unable to load data.enc.json. Check your connection and hosting configuration."
+          );
+
+        } finally {
+          window.clearTimeout(timeout);
+
+          if (state.controller === controller) {
+            state.controller = null;
+          }
+        }
+      }
+
+      async function deriveAESKey(passwordBytes, envelope) {
+        const passwordKey = await window.crypto.subtle.importKey(
+          "raw",
+          passwordBytes,
+          { name: "PBKDF2" },
+          false,
+          ["deriveKey"]
+        );
+
+        return window.crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            hash: "SHA-256",
+            salt: envelope.salt,
+            iterations: envelope.iterations
+          },
+          passwordKey,
+          {
+            name: "AES-GCM",
+            length: CONFIG.keyLength
+          },
+          false,
+          ["decrypt"]
+        );
+      }
+
+      async function decryptEnvelope(envelope, key) {
+        let plaintextBuffer = null;
+        let plaintextBytes = null;
+        let plaintextString = null;
+        let decoded = null;
+
+        try {
+          try {
+            plaintextBuffer = await window.crypto.subtle.decrypt(
+              {
+                name: "AES-GCM",
+                iv: envelope.iv,
+                tagLength: CONFIG.tagLength
+              },
+              key,
+              envelope.ciphertext
+            );
+
+          } catch (error) {
+            if (
+              error.name === "OperationError" ||
+              error.name === "DataError"
+            ) {
+              throw new ViewerError(
+                "AUTH",
+                "Incorrect password or encrypted data failed authentication."
+              );
+            }
+
+            throw new ViewerError(
+              "CRYPTO",
+              "Unable to decrypt the encrypted data."
+            );
+          }
+
+          plaintextBytes = new Uint8Array(plaintextBuffer);
+
+          try {
+            plaintextString = new TextDecoder("utf-8", {
+              fatal: true
+            }).decode(plaintextBytes);
+
+            decoded = JSON.parse(plaintextString);
+
+          } catch {
+            throw new ViewerError(
+              "DATA",
+              "The decrypted payload is not valid UTF-8 JSON."
+            );
+          }
+
+          return normalizeData(decoded);
+
+        } finally {
+          wipeBytes(plaintextBytes);
+
+          plaintextBuffer = null;
+          plaintextBytes = null;
+          plaintextString = null;
+          decoded = null;
+        }
+      }
+
+      function disposeEnvelope(envelope) {
+        if (!envelope) {
+          return;
+        }
+
+        wipeBytes(envelope.salt);
+        wipeBytes(envelope.iv);
+        wipeBytes(envelope.ciphertext);
+      }
+
+      /* ------------------------------------------------
+         Decrypted data validation and normalization
+      ------------------------------------------------ */
+
+      function normalizeData(raw) {
+        if (
+          !isRecord(raw) ||
+          !isRecord(raw.summary) ||
+          !Array.isArray(raw.agents) ||
+          !Array.isArray(raw.timeline)
+        ) {
+          throw new ViewerError(
+            "DATA",
+            "Decryption succeeded, but the activity data has an invalid structure."
+          );
+        }
+
+        const agents = raw.agents.map((agent, index) => {
+          if (!isRecord(agent)) {
+            throw new ViewerError(
+              "DATA",
+              "Invalid agent entry at position " + (index + 1) + "."
+            );
+          }
+
+          const rawStatus = toText(agent.status).toLowerCase();
+
+          const status = validAgentStatuses.has(rawStatus)
+            ? rawStatus
+            : "unknown";
+
+          return {
+            id: displayText(agent.id, "agent-" + (index + 1)),
+            name: displayText(agent.name, "Unnamed agent"),
+            lane: toText(agent.lane),
+            status,
+            current_work: toText(agent.current_work),
+            last_completed: toText(agent.last_completed),
+            blocker: agent.blocker === null ||
+                     agent.blocker === undefined
+              ? null
+              : displayText(agent.blocker, "Blocker reported."),
+            last_active_et: toText(agent.last_active_et),
+            last_active_paris: toText(agent.last_active_paris)
+          };
+        });
+
+        const timeline = raw.timeline.map((event, index) => {
+          if (!isRecord(event)) {
+            throw new ViewerError(
+              "DATA",
+              "Invalid timeline entry at position " + (index + 1) + "."
+            );
+          }
+
+          const rawType = toText(event.type).toLowerCase();
+
+          return {
+            time_et: toText(event.time_et),
+            time_paris: toText(event.time_paris),
+            agent: displayText(event.agent, "Unknown agent"),
+            type: validEventTypes.has(rawType) ? rawType : "other",
+            summary: toText(event.summary),
+            originalIndex: index
+          };
+        });
+
+        agents.sort((a, b) => {
+          const priorityA = statusPriority[a.status] ?? 3;
+          const priorityB = statusPriority[b.status] ?? 3;
+
+          return (
+            priorityA - priorityB ||
+            a.name.localeCompare(b.name, undefined, {
+              sensitivity: "base",
+              numeric: true
+            })
+          );
+        });
+
+        return {
+          generated_at_et: toText(raw.generated_at_et),
+          generated_at_paris: toText(raw.generated_at_paris),
+
+          summary: {
+            active: safeCount(
+              raw.summary.active,
+              agents.filter((agent) => agent.status === "active").length
+            ),
+
+            // The producer defines the meaning of "recent".
+            // Do not infer a recent-completion time window.
+            completed_recent: safeCount(
+              raw.summary.completed_recent,
+              null
+            ),
+
+            blocked: safeCount(
+              raw.summary.blocked,
+              agents.filter((agent) => agent.status === "blocked").length
+            ),
+
+            total_bots: safeCount(
+              raw.summary.total_bots,
+              agents.length
+            )
+          },
+
+          agents,
+          timeline: sortTimeline(timeline)
+        };
+      }
+
+      /* ------------------------------------------------
+         Timestamp parsing and chronological sorting
+
+         Supports:
+           - ISO 8601 with explicit timezone
+           - ISO-like local timestamps
+           - Dec 10, 2026 · 11:30 PM ET
+           - Dec 11, 2026 · 5:30 AM CET
+           - EST / EDT / CET / CEST / UTC / GMT
+           - Time-only values using generated date context
+
+         Newest events appear first.
+         Unparseable timestamps are placed after dated events
+         and preserve their source order.
+      ------------------------------------------------ */
+
+      function getDateFormatter(timeZone) {
+        if (!dateFormatters.has(timeZone)) {
+          dateFormatters.set(
+            timeZone,
+            new Intl.DateTimeFormat("en-GB", {
+              timeZone,
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              hourCycle: "h23"
+            })
+          );
+        }
+
+        return dateFormatters.get(timeZone);
+      }
+
+      function zonedParts(timestamp, timeZone) {
+        const result = {};
+
+        for (const part of getDateFormatter(timeZone).formatToParts(
+          new Date(timestamp)
+        )) {
+          if (part.type !== "literal") {
+            result[part.type] = Number(part.value);
+          }
+        }
+
+        return result;
+      }
+
+      function validDateParts(year, month, day, hour, minute, second) {
+        if (
+          !Number.isInteger(year) ||
+          year < 1000 ||
+          year > 9999 ||
+          month < 0 ||
+          month > 11 ||
+          day < 1 ||
+          day > 31 ||
+          hour < 0 ||
+          hour > 23 ||
+          minute < 0 ||
+          minute > 59 ||
+          second < 0 ||
+          second > 59
+        ) {
+          return false;
+        }
+
+        const date = new Date(Date.UTC(
+          year, month, day, hour, minute, second
+        ));
+
+        return (
+          date.getUTCFullYear() === year &&
+          date.getUTCMonth() === month &&
+          date.getUTCDate() === day
+        );
+      }
+
+      function localTimeToUTC(
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        timeZone
+      ) {
+        if (!validDateParts(
+          year, month, day, hour, minute, second
+        )) {
+          return NaN;
+        }
+
+        const desired = Date.UTC(
+          year, month, day, hour, minute, second
+        );
+
+        let guess = desired;
+
+        try {
+          for (let i = 0; i < 4; i++) {
+            const parts = zonedParts(guess, timeZone);
+
+            const represented = Date.UTC(
+              parts.year,
+              parts.month - 1,
+              parts.day,
+              parts.hour,
+              parts.minute,
+              parts.second
+            );
+
+            const adjustment = desired - represented;
+
+            if (adjustment === 0) {
+              return guess;
+            }
+
+            guess += adjustment;
+          }
+
+          const finalParts = zonedParts(guess, timeZone);
+
+          if (
+            finalParts.year === year &&
+            finalParts.month === month + 1 &&
+            finalParts.day === day &&
+            finalParts.hour === hour &&
+            finalParts.minute === minute &&
+            finalParts.second === second
+          ) {
+            return guess;
+          }
+
+          // Nonexistent local times during DST transitions.
+          return NaN;
+
+        } catch {
+          return NaN;
+        }
+      }
+
+      function resolveTimeZone(zone, defaultTimeZone) {
+        const normalized = toText(zone).toUpperCase();
+
+        const offsets = {
+          EST: -300,
+          EDT: -240,
+          CET: 60,
+          CEST: 120,
+          UTC: 0,
+          GMT: 0,
+          Z: 0
+        };
+
+        if (Object.prototype.hasOwnProperty.call(offsets, normalized)) {
+          return {
+            offset: offsets[normalized],
+            zone: null
+          };
+        }
+
+        if (normalized === "ET") {
+          return { offset: null, zone: "America/New_York" };
+        }
+
+        if (normalized === "PARIS") {
+          return { offset: null, zone: "Europe/Paris" };
+        }
+
+        if (!normalized) {
+          return { offset: null, zone: defaultTimeZone };
+        }
+
+        const numeric = normalized.match(/^([+-])(\d{2}):?(\d{2})$/);
+
+        if (numeric) {
+          const hours = Number(numeric[2]);
+          const minutes = Number(numeric[3]);
+
+          if (hours > 23 || minutes > 59) {
+            return null;
+          }
+
+          return {
+            offset: (numeric[1] === "-" ? -1 : 1) *
+                    (hours * 60 + minutes),
+            zone: null
+          };
+        }
+
+        return null;
+      }
+
+      function timestampFromParts(
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        meridiem,
+        zone,
+        defaultTimeZone
+      ) {
+        if (meridiem) {
+          if (hour < 1 || hour > 12) {
+            return NaN;
+          }
+
+          hour %= 12;
+
+          if (meridiem.toUpperCase() === "PM") {
+            hour += 12;
+          }
+        }
+
+        if (!validDateParts(
+          year, month, day, hour, minute, second
+        )) {
+          return NaN;
+        }
+
+        const resolved = resolveTimeZone(zone, defaultTimeZone);
+
+        if (!resolved) {
+          return NaN;
+        }
+
+        if (resolved.offset !== null) {
+          return Date.UTC(
+            year, month, day, hour, minute, second
+          ) - resolved.offset * 60000;
+        }
+
+        return localTimeToUTC(
+          year,
+          month,
+          day,
+          hour,
+          minute,
+          second,
+          resolved.zone
+        );
+      }
+
+      function parseTimestamp(value, defaultTimeZone) {
+        const text = toText(value);
+
+        if (!text) {
+          return NaN;
+        }
+
+        const isoWithZone =
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+        if (isoWithZone.test(text)) {
+          return Date.parse(text);
+        }
+
+        const normalized = text
+          .replace(/[·•]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+
+        const monthFirst = normalized.match(
+          /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\s*([A-Za-z]+|[+-]\d{2}:?\d{2})?$/i
+        );
+
+        if (monthFirst) {
+          const month = MONTHS[monthFirst[1].toLowerCase()];
+
+          if (month === undefined) {
+            return NaN;
+          }
+
+          return timestampFromParts(
+            Number(monthFirst[3]),
+            month,
+            Number(monthFirst[2]),
+            Number(monthFirst[4]),
+            Number(monthFirst[5]),
+            Number(monthFirst[6] || 0),
+            monthFirst[7],
+            monthFirst[8],
+            defaultTimeZone
+          );
+        }
+
+        const dayFirst = normalized.match(
+          /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\s*([A-Za-z]+|[+-]\d{2}:?\d{2})?$/i
+        );
+
+        if (dayFirst) {
+          const month = MONTHS[dayFirst[2].toLowerCase()];
+
+          if (month === undefined) {
+            return NaN;
+          }
+
+          return timestampFromParts(
+            Number(dayFirst[3]),
+            month,
+            Number(dayFirst[1]),
+            Number(dayFirst[4]),
+            Number(dayFirst[5]),
+            Number(dayFirst[6] || 0),
+            dayFirst[7],
+            dayFirst[8],
+            defaultTimeZone
+          );
+        }
+
+        const numericDate = normalized.match(
+          /^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?\s*([A-Za-z]+|[+-]\d{2}:?\d{2})?$/i
+        );
+
+        if (numericDate) {
+          return timestampFromParts(
+            Number(numericDate[1]),
+            Number(numericDate[2]) - 1,
+            Number(numericDate[3]),
+            Number(numericDate[4]),
+            Number(numericDate[5]),
+            Number(numericDate[6] || 0),
+            numericDate[7],
+            numericDate[8],
+            defaultTimeZone
+          );
+        }
+
+        // Time-only strings are deliberately not assigned an
+        // invented date. Source order is retained for these.
+        return NaN;
+      }
+
+      function eventTimestamp(event) {
+        const paris = parseTimestamp(
+          event.time_paris,
+          "Europe/Paris"
+        );
+
+        const et = parseTimestamp(
+          event.time_et,
+          "America/New_York"
+        );
+
+        // Prefer a fully dated Paris timestamp where available.
+        if (Number.isFinite(paris)) {
+          return paris;
+        }
+
+        return et;
+      }
+
+      function sortTimeline(timeline) {
+        return timeline
+          .map((event) => ({
+            event,
+            timestamp: eventTimestamp(event)
+          }))
+          .sort((a, b) => {
+            const validA = Number.isFinite(a.timestamp);
+            const validB = Number.isFinite(b.timestamp);
+
+            if (validA && validB) {
+              return (
+                b.timestamp - a.timestamp ||
+                a.event.originalIndex - b.event.originalIndex
+              );
+            }
+
+            if (validA !== validB) {
+              return validA ? -1 : 1;
+            }
+
+            return a.event.originalIndex - b.event.originalIndex;
+          })
+          .map((entry) => entry.event);
+      }
+
+      /* ------------------------------------------------
+         Lock screen presentation
+      ------------------------------------------------ */
+
+      function setPasswordVisibility(visible) {
+        refs.passwordInput.type = visible ? "text" : "password";
+
+        refs.passwordToggle.setAttribute(
+          "aria-label",
+          visible ? "Hide password" : "Show password"
+        );
+
+        refs.passwordToggle.setAttribute(
+          "aria-pressed",
+          String(visible)
+        );
+
+        refs.eyeIcon.hidden = visible;
+        refs.eyeOffIcon.hidden = !visible;
+      }
+
+      function showUnlockError(message, invalidPassword = false) {
+        refs.unlockError.textContent = message;
+        refs.unlockError.hidden = !message;
+
+        refs.passwordInput.setAttribute(
+          "aria-invalid",
+          String(invalidPassword)
+        );
+      }
+
+      function clearUnlockError() {
+        showUnlockError("");
+      }
+
+      function setUnlockBusy(busy) {
+        state.unlocking = busy;
+
+        refs.unlockButton.disabled = busy;
+        refs.passwordInput.disabled = busy;
+        refs.passwordToggle.disabled = busy;
+
+        refs.unlockButtonText.textContent = busy
+          ? "Unlocking..."
+          : "Unlock";
+
+        refs.unlockSpinner.hidden = !busy;
+
+        refs.unlockForm.setAttribute(
+          "aria-busy",
+          String(busy)
+        );
+      }
+
+      function setRefreshBusy(busy) {
+        state.refreshing = busy;
+
+        refs.refreshButton.disabled = busy;
+
+        refs.refreshButtonText.textContent = busy
+          ? "Refreshing..."
+          : "Refresh";
+
+        refs.refreshIcon.classList.toggle("spinner", busy);
+
+        refs.refreshButton.setAttribute(
+          "aria-busy",
+          String(busy)
+        );
+      }
+
+      function showNotice(message, isError = false) {
+        refs.noticeText.textContent = message;
+        refs.notice.hidden = !message;
+        refs.notice.classList.toggle("error", isError);
+      }
+
+      function clearNotice() {
+        showNotice("");
+      }
+
+      /* ------------------------------------------------
+         Authentication
+      ------------------------------------------------ */
+
+      async function unlock(event) {
+        event.preventDefault();
+
+        if (state.unlocking || state.unlocked) {
+          return;
+        }
+
+        if (!refs.passwordInput.value.length) {
+          showUnlockError("Enter your password.", true);
+          refs.passwordInput.focus();
+          return;
+        }
+
+        clearUnlockError();
+
+        const generation = ++state.generation;
+
+        let passwordBytes = null;
+        let envelope = null;
+        let key = null;
+        let data = null;
+
+        try {
+          assertCryptoAvailable();
+
+          // The password is never persisted in application state.
+          passwordBytes = new TextEncoder().encode(
+            refs.passwordInput.value
+          );
+
+          refs.passwordInput.value = "";
+          setPasswordVisibility(false);
+          setUnlockBusy(true);
+
+          envelope = await fetchEnvelope(generation);
+
+          ensureCurrent(generation);
+
+          key = await deriveAESKey(passwordBytes, envelope);
+
+          wipeBytes(passwordBytes);
+          passwordBytes = null;
+
+          ensureCurrent(generation);
+
+          data = await decryptEnvelope(envelope, key);
+
+          ensureCurrent(generation);
+
+          state.key = key;
+          state.salt = new Uint8Array(envelope.salt);
+          state.iterations = envelope.iterations;
+          state.data = data;
+          state.unlocked = true;
+
+          resetFilters();
+
+          refs.app.hidden = false;
+          refs.lockScreen.hidden = true;
+
+          renderAll();
+          setActiveTab("agents");
+
+          window.scrollTo(0, 0);
+
+          refs.appTitle.focus({ preventScroll: true });
+
+          announce("Activity viewer unlocked.");
+
+        } catch (error) {
+          if (
+            generation !== state.generation ||
+            error.name === "AbortError"
+          ) {
+            return;
+          }
+
+          // Also handles an unexpected rendering failure
+          // after successful cryptographic authentication.
+          lockViewer({ focus: false });
+
+          const message = error instanceof ViewerError
+            ? error.message
+            : "Unable to unlock the viewer. Please try again.";
+
+          showUnlockError(
+            message,
+            error.code === "AUTH"
+          );
+
+          refs.passwordInput.focus();
+
+        } finally {
+          wipeBytes(passwordBytes);
+          disposeEnvelope(envelope);
+
+          passwordBytes = null;
+          envelope = null;
+          key = null;
+          data = null;
+
+          if (generation === state.generation) {
+            setUnlockBusy(false);
+          }
+        }
+      }
+
+      /* ------------------------------------------------
+         Refresh with the existing in-memory AES key
+      ------------------------------------------------ */
+
+      async function refresh() {
+        if (
+          !state.unlocked ||
+          !state.key ||
+          state.refreshing
+        ) {
+          return;
+        }
+
+        clearNotice();
+        setRefreshBusy(true);
+
+        const generation = state.generation;
+
+        let envelope = null;
+        let newData = null;
+        let key = state.key;
+
+        try {
+          envelope = await fetchEnvelope(generation);
+
+          ensureCurrent(generation);
+
+          // A changed salt generates a different AES key.
+          // No password is retained to derive that new key.
+          if (
+            envelope.iterations !== state.iterations ||
+            !equalBytes(envelope.salt, state.salt)
+          ) {
+            throw new ViewerError(
+              "KEY_CHANGED",
+              "Encryption parameters changed. Lock and unlock again to load the latest data."
+            );
+          }
+
+          newData = await decryptEnvelope(envelope, key);
+
+          ensureCurrent(generation);
+
+          state.data = newData;
+
+          // Preserve selected tab, search, and filters.
+          renderAll();
+
+          announce("Activity data refreshed.");
+
+        } catch (error) {
+          if (
+            generation !== state.generation ||
+            error.name === "AbortError"
+          ) {
+            return;
+          }
+
+          let message;
+
+          if (error.code === "AUTH") {
+            message =
+              "The latest data could not be authenticated. " +
+              "The previous verified snapshot is still displayed. " +
+              "Lock and unlock again if the password has changed.";
+
+          } else if (error.code === "KEY_CHANGED") {
+            message =
+              error.message +
+              " The previous verified snapshot is still displayed.";
+
+          } else {
+            message =
+              (error instanceof ViewerError
+                ? error.message
+                : "Refresh failed.") +
+              " The previously loaded snapshot may be out of date.";
+          }
+
+          showNotice(message, true);
+
+        } finally {
+          disposeEnvelope(envelope);
+
+          envelope = null;
+          newData = null;
+          key = null;
+
+          if (generation === state.generation) {
+            setRefreshBusy(false);
+          }
+        }
+      }
+
+      /* ------------------------------------------------
+         Lock and clear application state
+      ------------------------------------------------ */
+
+      function resetFilters() {
+        state.activeTab = "agents";
+        state.agentStatus = "all";
+        state.search = "";
+        state.timelineAgent = "";
+        state.timelineType = "all";
+
+        refs.agentSearch.value = "";
+        refs.timelineAgent.value = "";
+
+        setPressedFilter(
+          refs.agentFilters,
+          "status",
+          "all"
+        );
+
+        setPressedFilter(
+          refs.timelineFilters,
+          "type",
+          "all"
+        );
+      }
+
+      function lockViewer(options = {}) {
+        const focus = options.focus !== false;
+
+        // Invalidate all pending asynchronous operations.
+        state.generation++;
+
+        if (state.controller) {
+          state.controller.abort();
+          state.controller = null;
+        }
+
+        // Remove all application-owned references to decrypted
+        // content and the non-extractable CryptoKey.
+        state.unlocked = false;
+        state.key = null;
+        state.data = null;
+
+        wipeBytes(state.salt);
+
+        state.salt = null;
+        state.iterations = null;
+
+        refs.app.hidden = true;
+        refs.lockScreen.hidden = false;
+
+        // Remove decrypted strings and elements from the DOM.
+        refs.agentList.replaceChildren();
+        refs.timelineList.replaceChildren();
+        refs.timelineAgent.replaceChildren();
+
+        const allAgentsOption = createElement(
+          "option",
+          "",
+          "All agents"
+        );
+
+        allAgentsOption.value = "";
+
+        refs.timelineAgent.append(allAgentsOption);
+
+        refs.updatedET.textContent = "";
+        refs.updatedParis.textContent = "";
+
+        refs.metricActive.textContent = "—";
+        refs.metricCompleted.textContent = "—";
+        refs.metricBlocked.textContent = "—";
+        refs.metricTotal.textContent = "—";
+
+        refs.agentCount.textContent = "";
+        refs.timelineCount.textContent = "";
+
+        refs.agentsEmpty.hidden = true;
+        refs.timelineEmpty.hidden = true;
+
+        refs.announcer.textContent = "";
+
+        refs.passwordInput.value = "";
+
+        setPasswordVisibility(false);
+        setUnlockBusy(false);
+        setRefreshBusy(false);
+
+        clearUnlockError();
+        clearNotice();
+        resetFilters();
+        setActiveTab("agents", false);
+
+        if (focus) {
+          window.scrollTo(0, 0);
+          refs.passwordInput.focus({ preventScroll: true });
+          announce("Activity viewer locked.");
+        }
+
+        // JavaScript garbage collection is nondeterministic.
+        // Clearing references cannot guarantee physical erasure
+        // of all browser-managed memory or previous strings.
+      }
+
+      /* ------------------------------------------------
+         Header and metrics
+      ------------------------------------------------ */
+
+      function renderHeader() {
+        if (!state.data) {
+          return;
+        }
+
+        refs.updatedET.textContent = displayText(
+          state.data.generated_at_et,
+          "ET timestamp unavailable"
+        );
+
+        refs.updatedParis.textContent = displayText(
+          state.data.generated_at_paris,
+          "Paris timestamp unavailable"
+        );
+      }
+
+      function renderMetrics() {
+        if (!state.data) {
+          return;
+        }
+
+        const summary = state.data.summary;
+
+        refs.metricActive.textContent = formatCount(summary.active);
+
+        refs.metricCompleted.textContent = formatCount(
+          summary.completed_recent
+        );
+
+        refs.metricBlocked.textContent = formatCount(summary.blocked);
+
+        refs.metricTotal.textContent = formatCount(summary.total_bots);
+      }
+
+      /* ------------------------------------------------
+         Agent rendering
+      ------------------------------------------------ */
+
+      function createAgentField(label, value, extraClass = "") {
+        const field = createElement("div", "agent-field");
+
+        field.append(
+          createElement("p", "field-label", label)
+        );
+
+        const content = createElement(
+          "p",
+          "field-content" +
+            (extraClass ? " " + extraClass : "") +
+            (!value ? " empty" : ""),
+          value || "—"
+        );
+
+        field.append(content);
+
+        return field;
+      }
+
+      function createAgentCard(agent) {
+        const card = createElement("article", "agent-card");
+
+        card.setAttribute(
+          "aria-label",
+          agent.name + ", " + capitalize(agent.status)
+        );
+
+        const header = createElement("div", "agent-card-header");
+
+        const identity = createElement("div", "agent-identity");
+
+        identity.append(
+          createElement("h3", "agent-name", agent.name)
+        );
+
+        identity.append(
+          createElement(
+            "p",
+            "agent-lane",
+            agent.lane || "Unassigned lane"
+          )
+        );
+
+        const status = createElement(
+          "div",
+          "status-label " + agent.status
+        );
+
+        status.append(
+          createStatusDot(agent.status),
+          createElement(
+            "span",
+            "",
+            capitalize(agent.status)
+          )
+        );
+
+        header.append(identity, status);
+
+        const body = createElement("div", "agent-body");
+
+        body.append(
+          createAgentField("Current work", agent.current_work),
+          createAgentField(
+            "Last completed",
+            agent.last_completed,
+            "completed-content"
+          )
+        );
+
+        if (agent.blocker !== null) {
+          const blocker = createElement("div", "blocker-box");
+
+          const blockerText = createElement("div", "blocker-text");
+
+          blockerText.append(
+            createElement("p", "field-label", "Blocker"),
+            createElement("p", "field-content", agent.blocker)
+          );
+
+          blocker.append(
+            createStatusDot("blocked"),
+            blockerText
+          );
+
+          body.append(blocker);
+        }
+
+        const footer = createElement("div", "agent-footer");
+
+        footer.append(
+          createElement(
+            "span",
+            "agent-footer-label",
+            "Last active"
+          )
+        );
+
+        const timestamp = createElement(
+          "div",
+          "agent-footer-time"
+        );
+
+        timestamp.append(
+          createElement(
+            "span",
+            "",
+            agent.last_active_et || "ET —"
+          ),
+          createElement(
+            "span",
+            "",
+            agent.last_active_paris || "Paris —"
+          )
+        );
+
+        footer.append(timestamp);
+
+        card.append(header, body, footer);
+
+        return card;
+      }
+
+      function renderAgents() {
+        if (!state.unlocked || !state.data) {
+          return;
+        }
+
+        const query = normalizeSearch(state.search);
+        const tokens = query.split(/\s+/).filter(Boolean);
+
+        const agents = state.data.agents.filter((agent) => {
+          if (
+            state.agentStatus !== "all" &&
+            agent.status !== state.agentStatus
+          ) {
+            return false;
+          }
+
+          if (tokens.length === 0) {
+            return true;
+          }
+
+          const searchable = normalizeSearch([
+            agent.id,
+            agent.name,
+            agent.lane,
+            agent.status,
+            agent.current_work,
+            agent.last_completed,
+            agent.blocker || "",
+            agent.last_active_et,
+            agent.last_active_paris
+          ].join(" "));
+
+          return tokens.every((token) => searchable.includes(token));
+        });
+
+        const fragment = document.createDocumentFragment();
+
+        for (const agent of agents) {
+          fragment.append(createAgentCard(agent));
+        }
+
+        refs.agentList.replaceChildren(fragment);
+
+        refs.agentCount.textContent =
+          formatCount(agents.length) +
+          " of " +
+          formatCount(state.data.agents.length) +
+          " agents";
+
+        refs.agentsEmpty.hidden = agents.length !== 0;
+
+        refs.agentsEmptyDescription.textContent =
+          state.data.agents.length === 0
+            ? "No agents are present in this activity snapshot."
+            : "Try a different search or status filter.";
+      }
+
+      /* ------------------------------------------------
+         Timeline rendering
+      ------------------------------------------------ */
+
+      function populateTimelineAgentFilter() {
+        if (!state.data) {
+          return;
+        }
+
+        const agentNames = new Set();
+
+        for (const agent of state.data.agents) {
+          agentNames.add(agent.name);
+        }
+
+        for (const event of state.data.timeline) {
+          agentNames.add(event.agent);
+        }
+
+        const sortedNames = Array.from(agentNames).sort((a, b) =>
+          a.localeCompare(b, undefined, {
+            sensitivity: "base",
+            numeric: true
+          })
+        );
+
+        const fragment = document.createDocumentFragment();
+
+        const allOption = createElement(
+          "option",
+          "",
+          "All agents"
+        );
+
+        allOption.value = "";
+        fragment.append(allOption);
+
+        for (const name of sortedNames) {
+          const option = createElement("option", "", name);
+          option.value = name;
+          fragment.append(option);
+        }
+
+        refs.timelineAgent.replaceChildren(fragment);
+
+        if (
+          state.timelineAgent &&
+          !agentNames.has(state.timelineAgent)
+        ) {
+          state.timelineAgent = "";
+        }
+
+        refs.timelineAgent.value = state.timelineAgent;
+      }
+
+      function createTimelineItem(event) {
+        const item = createElement("article", "timeline-item");
+
+        const marker = createElement("div", "timeline-marker");
+
+        marker.setAttribute("aria-hidden", "true");
+        marker.append(createStatusDot(event.type));
+
+        const content = createElement("div", "timeline-content");
+
+        const meta = createElement("div", "timeline-meta");
+
+        const time = createElement("div", "timeline-time");
+
+        time.append(
+          createElement("span", "", event.time_et || "ET —"),
+          createElement("span", "", event.time_paris || "Paris —")
+        );
+
+        const tags = createElement("div", "timeline-tags");
+
+        tags.append(
+          createElement("span", "agent-pill", event.agent),
+          createElement(
+            "span",
+            "event-type " + event.type,
+            capitalize(event.type)
+          )
+        );
+
+        meta.append(time, tags);
+
+        const summary = createElement(
+          "p",
+          "timeline-summary",
+          event.summary || "No description provided."
+        );
+
+        content.append(meta, summary);
+        item.append(marker, content);
+
+        return item;
+      }
+
+      function renderTimeline() {
+        if (!state.unlocked || !state.data) {
+          return;
+        }
+
+        const events = state.data.timeline.filter((event) => {
+          if (
+            state.timelineAgent &&
+            event.agent !== state.timelineAgent
+          ) {
+            return false;
+          }
+
+          if (
+            state.timelineType !== "all" &&
+            event.type !== state.timelineType
+          ) {
+            return false;
+          }
+
+          return true;
+        });
+
+        const fragment = document.createDocumentFragment();
+
+        for (const event of events) {
+          fragment.append(createTimelineItem(event));
+        }
+
+        refs.timelineList.replaceChildren(fragment);
+
+        refs.timelineCount.textContent =
+          formatCount(events.length) +
+          " of " +
+          formatCount(state.data.timeline.length) +
+          " events";
+
+        refs.timelineEmpty.hidden = events.length !== 0;
+
+        refs.timelineEmptyDescription.textContent =
+          state.data.timeline.length === 0
+            ? "No activity events are present in this snapshot."
+            : "Try a different agent or event filter.";
+      }
+
+      /* ------------------------------------------------
+         Tab navigation
+      ------------------------------------------------ */
+
+      function setActiveTab(tab, shouldRender = true) {
+        const activeTab = tab === "timeline"
+          ? "timeline"
+          : "agents";
+
+        state.activeTab = activeTab;
+
+        const agentsActive = activeTab === "agents";
+
+        refs.agentsTab.setAttribute(
+          "aria-selected",
+          String(agentsActive)
+        );
+
+        refs.timelineTab.setAttribute(
+          "aria-selected",
+          String(!agentsActive)
+        );
+
+        refs.agentsTab.tabIndex = agentsActive ? 0 : -1;
+        refs.timelineTab.tabIndex = agentsActive ? -1 : 0;
+
+        refs.agentsPanel.hidden = !agentsActive;
+        refs.timelinePanel.hidden = agentsActive;
+
+        if (shouldRender && state.unlocked) {
+          if (agentsActive) {
+            renderAgents();
+          } else {
+            renderTimeline();
+          }
+        }
+      }
+
+      function handleTabKeyboard(event) {
+        const keys = [
+          "ArrowLeft",
+          "ArrowRight",
+          "Home",
+          "End"
+        ];
+
+        if (!keys.includes(event.key)) {
+          return;
+        }
+
+        event.preventDefault();
+
+        let nextTab;
+
+        if (event.key === "Home") {
+          nextTab = "agents";
+        } else if (event.key === "End") {
+          nextTab = "timeline";
+        } else {
+          nextTab = state.activeTab === "agents"
+            ? "timeline"
+            : "agents";
+        }
+
+        setActiveTab(nextTab);
+
+        if (nextTab === "agents") {
+          refs.agentsTab.focus();
+        } else {
+          refs.timelineTab.focus();
+        }
+      }
+
+      function renderAll() {
+        if (!state.unlocked || !state.data) {
+          return;
+        }
+
+        renderHeader();
+        renderMetrics();
+        populateTimelineAgentFilter();
+        renderAgents();
+        renderTimeline();
+      }
+
+      /* ------------------------------------------------
+         Event listeners
+      ------------------------------------------------ */
+
+      refs.unlockForm.addEventListener("submit", unlock);
+
+      refs.passwordInput.addEventListener("input", () => {
+        if (!refs.unlockError.hidden) {
+          clearUnlockError();
+        }
+      });
+
+      refs.passwordToggle.addEventListener("click", () => {
+        const visible = refs.passwordInput.type === "password";
+
+        setPasswordVisibility(visible);
+        refs.passwordInput.focus({ preventScroll: true });
+      });
+
+      refs.refreshButton.addEventListener("click", refresh);
+
+      refs.lockButton.addEventListener("click", () => {
+        lockViewer();
+      });
+
+      refs.agentsTab.addEventListener("click", () => {
+        setActiveTab("agents");
+      });
+
+      refs.timelineTab.addEventListener("click", () => {
+        setActiveTab("timeline");
+      });
+
+      refs.agentsTab.addEventListener("keydown", handleTabKeyboard);
+      refs.timelineTab.addEventListener("keydown", handleTabKeyboard);
+
+      refs.agentSearch.addEventListener("input", (event) => {
+        if (!state.unlocked) {
+          return;
+        }
+
+        state.search = event.target.value;
+        renderAgents();
+      });
+
+      refs.agentFilters.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-status]");
+
+        if (
+          !button ||
+          !refs.agentFilters.contains(button) ||
+          !state.unlocked
+        ) {
+          return;
+        }
+
+        const status = button.dataset.status;
+
+        if (
+          status !== "all" &&
+          !validAgentStatuses.has(status)
+        ) {
+          return;
+        }
+
+        state.agentStatus = status;
+
+        setPressedFilter(
+          refs.agentFilters,
+          "status",
+          status
+        );
+
+        renderAgents();
+      });
+
+      refs.timelineAgent.addEventListener("change", (event) => {
+        if (!state.unlocked) {
+          return;
+        }
+
+        state.timelineAgent = event.target.value;
+        renderTimeline();
+      });
+
+      refs.timelineFilters.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-type]");
+
+        if (
+          !button ||
+          !refs.timelineFilters.contains(button) ||
+          !state.unlocked
+        ) {
+          return;
+        }
+
+        const type = button.dataset.type;
+
+        if (type !== "all" && !validEventTypes.has(type)) {
+          return;
+        }
+
+        state.timelineType = type;
+
+        setPressedFilter(
+          refs.timelineFilters,
+          "type",
+          type
+        );
+
+        renderTimeline();
+      });
+
+      // Escape provides a quick way to lock the viewer.
+      document.addEventListener("keydown", (event) => {
+        if (
+          event.key === "Escape" &&
+          state.unlocked &&
+          document.activeElement !== refs.agentSearch &&
+          document.activeElement !== refs.timelineAgent
+        ) {
+          event.preventDefault();
+          lockViewer();
+        }
+      });
+
+      // Clear decrypted state before navigating away, including
+      // browsers that preserve pages in the back-forward cache.
+      window.addEventListener("pagehide", () => {
+        lockViewer({ focus: false });
+      });
+
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+          lockViewer({ focus: false });
+        }
+      });
+
+      /* ------------------------------------------------
+         Initialization
+      ------------------------------------------------ */
+
+      function initialize() {
+        lockViewer({ focus: false });
+
+        try {
+          assertCryptoAvailable();
+
+        } catch (error) {
+          showUnlockError(error.message);
+
+          refs.unlockButton.disabled = true;
+          refs.passwordInput.disabled = true;
+          refs.passwordToggle.disabled = true;
+
+          return;
+        }
+
+        // file:// does not reliably support fetch() for
+        // adjacent files, even in browsers exposing Web Crypto.
+        if (window.location.protocol === "file:") {
+          showUnlockError(
+            "Open this viewer through an HTTPS or localhost web server, rather than directly as a file."
+          );
+
+          refs.unlockButton.disabled = true;
+          refs.passwordInput.disabled = true;
+          refs.passwordToggle.disabled = true;
+
+          return;
+        }
+
+        // Avoid opening the mobile keyboard automatically.
+        if (window.matchMedia("(pointer: fine)").matches) {
+          refs.passwordInput.focus({ preventScroll: true });
+        }
+      }
+
+      initialize();
+
+    })();
+  </script>
+
+</body>
+</html>
