@@ -2751,6 +2751,9 @@
     .chat-main { min-width: 0; }
     .chat-viewer .src-bar { margin-bottom: 10px; }
     @media (max-width: 720px) { .tools-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -4px; } .tools-link, .tools-label, .tools-sep { flex: none; } }
+    .tier-pill { margin-left: 4px; padding: 2px 9px; font-size: 9.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .tier-pill.team { color: var(--champagne); border-color: rgba(230, 226, 216, 0.28); background: rgba(230, 226, 216, 0.05); }
+    .tools-link.pending { color: var(--muted); font-style: italic; cursor: default; }
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -3458,6 +3461,7 @@
 
       const CONFIG = Object.freeze({
         dataURL: "./data.enc.json",
+        teamDataURL: "./data.team.enc.json",
         version: 1,
         kdf: "PBKDF2-SHA256",
         iterations: 310000,
@@ -4262,7 +4266,7 @@
         };
       }
 
-      async function fetchEnvelope(generation) {
+      async function fetchEnvelope(generation, url = CONFIG.dataURL) {
         ensureCurrent(generation);
 
         const controller = new AbortController();
@@ -4276,7 +4280,7 @@
         }, CONFIG.fetchTimeout);
 
         try {
-          const response = await fetch(CONFIG.dataURL, {
+          const response = await fetch(url, {
             method: "GET",
             cache: "no-store",
             credentials: "same-origin",
@@ -5099,7 +5103,7 @@
         };
         const count = el("span", "led-count", "");
         filters.append(
-          makeSelect("Workstream", LEDGER_WS, ledgerState.ws, (v) => { ledgerState.ws = v; draw(); }),
+          makeSelect("Workstream", (state.data && state.data.access_tier === "team") ? LEDGER_WS.filter((o) => o[0] === "all" || o[0] === "wsp") : LEDGER_WS, ledgerState.ws, (v) => { ledgerState.ws = v; draw(); }),
           makeSelect("Status", [["all", "All"], ["changed", "Changed since last build"], ["pass", "Pass"], ["fail", "Fail"], ["blocked", "Blocked"], ["partial", "Partial"], ["pending", "Pending"], ["commit", "Commits"]], ledgerState.status, (v) => { ledgerState.status = v; draw(); }),
           makeSelect("Agent", [["all", "All agents"], ...agents.map((a) => [a, a])], ledgerState.agent, (v) => { ledgerState.agent = v; draw(); }),
           count
@@ -5120,6 +5124,12 @@
           artifacts: asArray(s.artifacts).filter(isRecord).map((a) => ({
             path: text(a.path), bytes: Number(a.bytes) || 0, mtime_et: text(a.mtime_et), mtime_paris: text(a.mtime_paris)
           }))
+        }));
+      }
+
+      function normalizeTools(value) {
+        return asArray(value).filter(isRecord).map((t) => ({
+          sep: t.sep === true, label: text(t.label), url: safeExternalURL(t.url), current: t.current === true, note: text(t.note)
         }));
       }
 
@@ -5404,17 +5414,43 @@
       }
 
       /* Tools navigation — exists only while unlocked */
-      const TOOLS_LINKS = Object.freeze([
-        { label: "R&D & Agent Viewer", url: "https://sz-sim24.github.io/sim95-agent-viewer/", current: true },
-        { label: "Ops · simulation95.com/ops", url: "https://simulation95.com/ops/" },
-        { label: "ARTS Supply Chain Tracker", url: "https://sz-sim24.github.io/sim95-arts-supply-chain/" },
-        { label: "Simulation95.com", url: "https://simulation95.com/" },
-        { label: "Live Jobs", url: "https://simulation95.com/jobs/" },
-        "sep",
-        { label: "sim95", url: "https://github.com/simulation95/sim95" },
-        { label: "wsp-replications", url: "https://github.com/simulation95/wsp-replications" },
-        { label: "video-to-physics", url: "https://github.com/simulation95/video-to-physics" }
-      ]);
+
+      /* Access tiers: team sessions see only the WSP Paper Replication view. */
+      const TEAM_HIDE = ["video_to_physics", "nn_data", "agents", "timeline"];
+      const tierState = { removed: [], title: null, pill: null, order: null };
+
+      function restoreTier() {
+        if (tierState.pill) { tierState.pill.remove(); tierState.pill = null; }
+        if (tierState.title !== null) { refs.appTitle.textContent = tierState.title; tierState.title = null; }
+        if (tierState.order) { TAB_ORDER.splice(0, TAB_ORDER.length, ...tierState.order); tierState.order = null; }
+        for (const r of tierState.removed.reverse()) {
+          r.parent.insertBefore(r.node, r.next && r.next.parentNode === r.parent ? r.next : null);
+        }
+        tierState.removed = [];
+      }
+
+      function applyTier() {
+        restoreTier();
+        const team = !!state.data && state.data.access_tier === "team";
+        const brand = document.querySelector(".app-header .brand-line");
+        if (brand) {
+          const pill = el("span", "tier-pill " + (team ? "team" : "admin"), team ? "Team View" : "Admin");
+          brand.append(pill);
+          tierState.pill = pill;
+        }
+        if (!team) return;
+        tierState.title = refs.appTitle.textContent;
+        refs.appTitle.textContent = "WSP Paper Replication";
+        tierState.order = TAB_ORDER.slice();
+        for (const k of TEAM_HIDE) {
+          for (const n of [tabs[k], panels[k]]) {
+            tierState.removed.push({ node: n, parent: n.parentNode, next: n.nextSibling });
+            n.remove();
+          }
+        }
+        TAB_ORDER.splice(0, TAB_ORDER.length, "wsp");
+        state.activeTab = "wsp";
+      }
 
       function removeToolsNav() {
         document.querySelectorAll(".tools-nav").forEach((n) => n.remove());
@@ -5427,8 +5463,9 @@
         const nav = el("nav", "tools-nav");
         nav.setAttribute("aria-label", "Tools");
         nav.append(el("span", "tools-label", "Tools"));
-        for (const l of TOOLS_LINKS) {
-          if (l === "sep") { nav.append(el("span", "tools-sep")); continue; }
+        for (const l of (state.data ? state.data.tools : [])) {
+          if (l.sep) { nav.append(el("span", "tools-sep")); continue; }
+          if (!l.url) { nav.append(el("span", "tools-link pending", l.label + (l.note ? " · " + l.note : ""))); continue; }
           const a = el("a", "tools-link" + (l.current ? " current" : ""), l.label);
           a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
           if (l.current) a.setAttribute("aria-current", "page");
@@ -5718,6 +5755,8 @@
 
           workstreams,
           ledger_extra: normalizeLedger(raw.ledger_extra),
+          access_tier: text(raw.access_tier) === "team" ? "team" : "admin",
+          tools: normalizeTools(raw.tools),
           sources: normalizeSources(raw.sources),
           wsp_chat: normalizeChat(raw.wsp_chat),
           agents,
@@ -6216,6 +6255,7 @@
         let envelope = null;
         let key = null;
         let data = null;
+        let tierURL = CONFIG.dataURL;
 
         try {
           assertCryptoAvailable();
@@ -6234,12 +6274,37 @@
 
           key = await deriveAESKey(passwordBytes, envelope);
 
-          wipeBytes(passwordBytes);
-          passwordBytes = null;
-
           ensureCurrent(generation);
 
-          data = await decryptEnvelope(envelope, key);
+          try {
+            data = await decryptEnvelope(envelope, key);
+          } catch (authError) {
+            // Admin file rejected the password: try the separate team file.
+            if (!(authError instanceof ViewerError) || authError.code !== "AUTH") {
+              throw authError;
+            }
+
+            let teamEnvelope = null;
+
+            try {
+              teamEnvelope = await fetchEnvelope(generation, CONFIG.teamDataURL);
+            } catch (fetchError) {
+              if (fetchError && fetchError.name === "AbortError") {
+                throw fetchError;
+              }
+              throw authError;
+            }
+
+            disposeEnvelope(envelope);
+            envelope = teamEnvelope;
+            key = await deriveAESKey(passwordBytes, envelope);
+            ensureCurrent(generation);
+            data = await decryptEnvelope(envelope, key);
+            tierURL = CONFIG.teamDataURL;
+          }
+
+          wipeBytes(passwordBytes);
+          passwordBytes = null;
 
           ensureCurrent(generation);
 
@@ -6247,6 +6312,7 @@
           state.salt = new Uint8Array(envelope.salt);
           state.iterations = envelope.iterations;
           state.data = data;
+          state.dataURL = tierURL;
           state.unlocked = true;
 
           resetFilters();
@@ -6254,6 +6320,7 @@
           refs.lockScreen.hidden = true;
           refs.app.hidden = false;
 
+          applyTier();
           renderSnapshot();
           renderToolsNav();
           setActiveTab("wsp");
@@ -6321,7 +6388,7 @@
         let key = state.key;
 
         try {
-          envelope = await fetchEnvelope(generation);
+          envelope = await fetchEnvelope(generation, state.dataURL || CONFIG.dataURL);
 
           ensureCurrent(generation);
 
@@ -6452,6 +6519,8 @@
         const focus = options.focus !== false;
         closeInspector(true);
         removeToolsNav();
+        restoreTier();
+        state.dataURL = null;
         ledgerState.ws = null;
 
         // Invalidate all in-flight asynchronous operations.
