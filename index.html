@@ -1018,6 +1018,217 @@
       .glance-table td.g-status { width: auto; padding-bottom: 5px; }
     }
 
+    /* ---------- KPI strip ---------- */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 8px;
+      margin: 18px 0 6px;
+    }
+    .kpi {
+      padding: 12px 12px 10px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .kpi-v { color: var(--primary); font-size: 22px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .kpi-k { margin-top: 4px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; }
+    .kpi-sub { margin-top: 3px; color: var(--muted); font-size: 10.5px; line-height: 1.3; }
+    .kpi.pass .kpi-v { color: #4ade80; }
+    .kpi.fail .kpi-v { color: #f87171; }
+    .kpi.blocked .kpi-v { color: #fbbf24; }
+    .kpi.partial .kpi-v { color: #7dd3fc; }
+    .kpi.pending .kpi-v { color: #c0c4cc; }
+    .gpill.partial { color: #7dd3fc; background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.32); }
+    .gpill.commit { color: #c4b5fd; background: rgba(139, 92, 246, 0.12); border-color: rgba(139, 92, 246, 0.3); }
+    .gpill.new { color: #e5e7eb; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); }
+    .g-delta { display: inline-block; margin-left: 8px; padding: 1px 7px; color: #7dd3fc; font-size: 10px; font-weight: 650; letter-spacing: 0.06em; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 999px; vertical-align: 1px; }
+    .glance-table td.g-proof { width: 1%; white-space: nowrap; text-align: right; }
+
+    /* ---------- Proof Inspector ---------- */
+    body.insp-open { overflow: hidden; }
+    .insp-root { position: fixed; inset: 0; z-index: 900; }
+    .insp-root[hidden] { display: none; }
+    .insp-backdrop {
+      position: absolute; inset: 0;
+      background: rgba(2, 2, 4, 0.62);
+      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+      opacity: 0; transition: opacity 0.22s ease;
+    }
+    .insp-panel {
+      position: absolute; top: 0; right: 0; bottom: 0;
+      display: flex; flex-direction: column;
+      width: min(1040px, 94vw);
+      background: linear-gradient(180deg, rgba(22, 22, 28, 0.94), rgba(10, 10, 14, 0.97));
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: -30px 0 80px rgba(0, 0, 0, 0.6), inset 1px 0 0 rgba(255, 255, 255, 0.05);
+      -webkit-backdrop-filter: blur(28px) saturate(140%); backdrop-filter: blur(28px) saturate(140%);
+      transform: translateX(24px); opacity: 0;
+      transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s ease;
+    }
+    .insp-root.open .insp-backdrop { opacity: 1; }
+    .insp-root.open .insp-panel { transform: none; opacity: 1; }
+    .insp-grab { display: none; }
+    .insp-head { padding: 22px 28px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .insp-head-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+    .insp-title-wrap { min-width: 0; }
+    .insp-eyebrow { color: var(--muted); font-size: 10.5px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; }
+    .insp-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 0; color: var(--primary); font-size: 22px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.25; }
+    .insp-sub { margin: 6px 0 0; color: var(--secondary); font-size: 13.5px; line-height: 1.5; }
+    .insp-close, .insp-copy, .proof-toggle {
+      flex: none; padding: 7px 14px;
+      color: var(--secondary); font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.03em;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px;
+      cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .insp-close:hover, .insp-close:focus-visible, .insp-copy:hover, .insp-copy:focus-visible, .proof-toggle:hover, .proof-toggle:focus-visible {
+      color: var(--primary); background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.32); outline: none;
+    }
+    .insp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+    .insp-chip { display: inline-flex; max-width: 100%; min-width: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; font-size: 11.5px; background: rgba(255, 255, 255, 0.03); }
+    .insp-chip-k { flex: none; padding: 4px 9px; color: var(--muted); font-weight: 600; background: rgba(255, 255, 255, 0.04); border-right: 1px solid rgba(255, 255, 255, 0.08); }
+    .insp-chip-v { min-width: 0; padding: 4px 10px; overflow: hidden; color: var(--secondary); white-space: nowrap; text-overflow: ellipsis; }
+    .insp-chip.agent .insp-chip-v { color: var(--primary); font-weight: 600; }
+    .insp-chip.model .insp-chip-v { color: #c4b5fd; }
+    .insp-chip.ok .insp-chip-v { color: #4ade80; }
+    .insp-chip.warn .insp-chip-v { color: #fbbf24; }
+    .insp-chip.delta .insp-chip-v { color: #7dd3fc; font-weight: 600; }
+    .insp-path, .insp-src {
+      display: inline-block; max-width: 100%; padding: 4px 10px; overflow: hidden;
+      color: var(--secondary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px;
+      white-space: nowrap; text-overflow: ellipsis; vertical-align: middle;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px;
+    }
+    .insp-src.small { margin-top: 10px; font-size: 10.5px; }
+    .insp-tabs { display: flex; gap: 4px; margin: 0 28px; padding: 4px; margin-top: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; }
+    .insp-tab { flex: 1 1 0; min-width: 0; padding: 9px 10px; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: transparent; border: 0; border-radius: 9px; cursor: pointer; transition: background 0.18s, color 0.18s; }
+    .insp-tab:hover, .insp-tab:focus-visible { color: var(--primary); outline: none; background: rgba(255, 255, 255, 0.05); }
+    .insp-tab.active { color: var(--primary); background: rgba(255, 255, 255, 0.11); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 14px rgba(0, 0, 0, 0.35); }
+    .insp-body { flex: 1 1 auto; min-height: 0; padding: 20px 28px 40px; overflow-y: auto; overflow-x: hidden; outline: none; }
+    .insp-section { margin-bottom: 22px; }
+    .insp-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .insp-h3 { margin: 0; color: var(--primary); font-size: 14px; font-weight: 650; letter-spacing: -0.005em; }
+    .insp-note { color: var(--muted); font-size: 11px; letter-spacing: 0.02em; }
+    .insp-wf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .insp-wf-card { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); }
+    .insp-wf-card.good { border-color: rgba(34, 197, 94, 0.28); background: rgba(34, 197, 94, 0.05); }
+    .insp-wf-card.bad { border-color: rgba(239, 68, 68, 0.26); background: rgba(239, 68, 68, 0.05); }
+    .insp-wf-k { color: var(--muted); font-size: 10.5px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; }
+    .insp-wf-v { margin: 6px 0 0; color: var(--secondary); font-size: 13px; line-height: 1.5; }
+    .insp-trace {
+      margin: 10px 0 0; padding: 14px 16px; max-height: 56vh; overflow: auto;
+      color: #d4d7de; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6;
+      white-space: pre; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3px solid rgba(156, 163, 175, 0.4); border-radius: 12px;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5); tab-size: 2;
+    }
+    .insp-trace.fail { border-left-color: rgba(239, 68, 68, 0.6); }
+    .insp-trace.blocked { border-left-color: rgba(245, 158, 11, 0.6); }
+    .insp-trace.pass { border-left-color: rgba(34, 197, 94, 0.55); }
+    .insp-trace.partial { border-left-color: rgba(56, 189, 248, 0.55); }
+    .insp-trace .tl.bad { color: #fca5a5; }
+    .insp-trace .tl.good { color: #86efac; }
+    .insp-trace .tl.hdr { color: #a5b4fc; }
+    .insp-trace .tl.gap { color: var(--muted); }
+    .insp-delta { display: flex; align-items: center; gap: 10px; }
+    .insp-delta.inline { display: inline-flex; }
+    .insp-arrow { color: var(--muted); }
+    .insp-muted { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+    .insp-empty { color: var(--muted); font-size: 13px; }
+    .insp-code { margin-bottom: 18px; overflow: hidden; background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 14px; }
+    .insp-code-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; background: rgba(255, 255, 255, 0.035); border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    .insp-code-meta { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .insp-code-title { color: var(--primary); font-size: 13px; font-weight: 600; }
+    .insp-code-scroll { max-height: 60vh; overflow: auto; outline: none; }
+    .insp-code-grid { display: grid; grid-template-columns: max-content 1fr; min-width: max-content; padding: 10px 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; }
+    .insp-code-grid .ln { padding: 0 12px 0 16px; color: rgba(255, 255, 255, 0.26); text-align: right; user-select: none; font-variant-numeric: tabular-nums; border-right: 1px solid rgba(255, 255, 255, 0.06); }
+    .insp-code-grid .cl { padding: 0 18px 0 14px; color: #d6d9e0; white-space: pre; }
+    .tok-k { color: #c4b5fd; }
+    .tok-s { color: #86efac; }
+    .tok-c { color: #6b7280; font-style: italic; }
+    .tok-n { color: #fcd34d; }
+    .tok-f { color: #7dd3fc; }
+    .insp-banner { margin-bottom: 12px; padding: 10px 12px; color: #fde68a; font-size: 12px; line-height: 1.5; background: rgba(245, 158, 11, 0.07); border: 1px solid rgba(245, 158, 11, 0.22); border-radius: 12px; }
+    .insp-reason { margin-bottom: 12px; padding: 14px 16px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3px solid rgba(165, 180, 252, 0.5); border-radius: 14px; }
+    .insp-reason.think { border-left-color: rgba(196, 181, 253, 0.7); }
+    .insp-reason.git { border-left-color: rgba(125, 211, 252, 0.6); }
+    .insp-reason-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; font-size: 11.5px; }
+    .insp-kind { padding: 2px 8px; color: #c4b5fd; font-weight: 650; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 999px; }
+    .insp-reason.git .insp-kind { color: #7dd3fc; background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.25); }
+    .insp-reason.msg .insp-kind { color: var(--secondary); background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); }
+    .insp-reason-agent { color: var(--primary); font-weight: 600; }
+    .insp-reason-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .insp-quote { margin: 0; color: var(--secondary); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .insp-dl { display: grid; grid-template-columns: 170px 1fr; gap: 8px 16px; margin: 0; font-size: 13px; }
+    .insp-dl dt { color: var(--muted); font-weight: 600; }
+    .insp-dl dd { margin: 0; color: var(--secondary); line-height: 1.5; overflow-wrap: anywhere; }
+    .insp-dl dd.ok { color: #4ade80; }
+    .insp-dl dd.warn { color: #fbbf24; }
+    .insp-files { margin-top: 14px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; overflow: hidden; }
+    .insp-files-head { padding: 8px 12px; color: var(--muted); font-size: 10.5px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; background: rgba(255, 255, 255, 0.03); }
+    .insp-file { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 12px; }
+    .insp-file-path { min-width: 0; overflow: hidden; color: var(--secondary); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; text-overflow: ellipsis; }
+    .insp-file-time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* ---------- Change & Attribution Log ---------- */
+    .ledger { margin-top: 22px; padding: 26px 28px 22px; }
+    .ledger-sub { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }
+    .led-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 16px 0 12px; }
+    .led-filter { display: flex; flex-direction: column; gap: 4px; }
+    .led-filter-k { color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; }
+    .led-select { min-width: 150px; max-width: 100%; padding: 7px 10px; color: var(--primary); font: inherit; font-size: 12.5px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; }
+    .led-select:focus-visible { outline: none; border-color: rgba(255, 255, 255, 0.34); }
+    .led-count { margin-left: auto; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+    .led-list { display: flex; flex-direction: column; border: 1px solid var(--border-soft); border-radius: 14px; overflow: hidden; }
+    .led-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 190px; gap: 14px; padding: 13px 16px; border-top: 1px solid var(--border-soft); }
+    .led-row:first-child { border-top: 0; }
+    .led-row.changed { background: rgba(56, 189, 248, 0.035); }
+    .led-c1 { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    .led-was { color: #7dd3fc; font-size: 10.5px; font-weight: 600; }
+    .led-c2 { min-width: 0; }
+    .led-item { color: var(--primary); font-size: 13.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+    .led-who { margin-top: 3px; font-size: 12px; color: var(--secondary); }
+    .led-model { margin-top: 2px; color: var(--muted); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+    .led-model.logged { color: #c4b5fd; }
+    .led-files { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .led-file { max-width: 100%; padding: 2px 8px; overflow: hidden; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; white-space: nowrap; text-overflow: ellipsis; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px; }
+    .led-c3 { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; text-align: right; }
+    .led-commit { max-width: 100%; padding: 2px 8px; overflow: hidden; color: #7dd3fc; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; white-space: nowrap; text-overflow: ellipsis; background: rgba(56, 189, 248, 0.07); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 999px; }
+    .led-time { color: var(--secondary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+    .led-time.sub { color: var(--muted); }
+    .led-ver { margin-top: 2px; font-size: 10.5px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
+    .led-ver.ok { color: #4ade80; }
+    .led-ver.warn { color: #fbbf24; }
+
+    @media (max-width: 980px) {
+      .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .insp-panel {
+        top: auto; left: 0; right: 0; width: 100%; height: 94vh; height: 94dvh;
+        border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); border-radius: 20px 20px 0 0;
+        transform: translateY(28px);
+      }
+      .insp-grab { display: block; width: 42px; height: 4px; margin: 8px auto 0; background: rgba(255, 255, 255, 0.22); border-radius: 999px; }
+      .insp-head { padding: 12px 16px 12px; }
+      .insp-title { font-size: 18px; }
+      .insp-tabs { margin: 10px 12px 0; }
+      .insp-tab { padding: 8px 4px; font-size: 11.5px; }
+      .insp-body { padding: 16px 14px 32px; }
+      .insp-wf { grid-template-columns: 1fr; }
+      .insp-dl { grid-template-columns: 1fr; gap: 2px; }
+      .insp-dl dd { margin-bottom: 8px; }
+      .insp-file { flex-direction: column; gap: 2px; }
+      .ledger { padding: 20px 14px 16px; }
+      .led-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .led-c1 { flex-direction: row; align-items: center; }
+      .led-c3 { align-items: flex-start; text-align: left; }
+      .led-count { margin-left: 0; }
+      .led-select { min-width: 0; width: 100%; }
+      .led-filter { flex: 1 1 140px; min-width: 0; }
+    }
+
     .repo-list {
       display: flex;
       align-items: center;
@@ -4148,7 +4359,569 @@
       ================================================== */
 
       const GLANCE_TONES = new Set(["pass", "fail", "warn", "neutral"]);
-      const GLANCE_STATUSES = new Set(["pass", "fail", "blocked", "pending"]);
+      const GLANCE_STATUSES = new Set(["pass", "fail", "blocked", "partial", "pending"]);
+
+      /* ==================================================
+         Proof Inspector + Change & Attribution Log
+         (DOM-only rendering via createElement + textContent)
+      ================================================== */
+
+      const STATUS_LABEL = Object.freeze({
+        pass: "PASS", fail: "FAIL", blocked: "BLOCKED", partial: "PARTIAL", pending: "PENDING", commit: "COMMIT", new: "NEW"
+      });
+
+      function normalizeFileRefs(value) {
+        return asArray(value).filter(isRecord).map((f) => ({
+          path: text(f.path), mtime_et: text(f.mtime_et), mtime_paris: text(f.mtime_paris)
+        }));
+      }
+
+      function normalizeCodeBlocks(value) {
+        return asArray(value).filter(isRecord).map((b) => {
+          const start = Number(b.start);
+          const total = Number(b.total);
+          return {
+            path: text(b.path),
+            title: text(b.title),
+            lang: text(b.lang) || "text",
+            start: Number.isFinite(start) && start > 0 ? Math.floor(start) : 1,
+            total: Number.isFinite(total) ? Math.floor(total) : 0,
+            truncated: b.truncated === true,
+            lines: asArray(b.lines).map((l) => text(l))
+          };
+        });
+      }
+
+      function normalizeReasoning(value) {
+        return asArray(value).filter(isRecord).map((r) => ({
+          kind: text(r.kind), agent: text(r.agent), time_et: text(r.time_et), time_paris: text(r.time_paris),
+          source: text(r.source), quote: text(r.quote)
+        }));
+      }
+
+      function normalizeAttribution(raw) {
+        if (!isRecord(raw)) {
+          return null;
+        }
+        return {
+          agent: text(raw.agent), model: text(raw.model), model_evidence: text(raw.model_evidence),
+          commit: text(raw.commit), time_et: text(raw.time_et), time_paris: text(raw.time_paris),
+          worked: text(raw.worked), failed: text(raw.failed), verified: raw.verified === true,
+          verified_note: text(raw.verified_note), files: normalizeFileRefs(raw.files)
+        };
+      }
+
+      function normalizeDelta(raw) {
+        if (!isRecord(raw)) {
+          return null;
+        }
+        return {
+          before: text(raw.before).toLowerCase(), after: text(raw.after).toLowerCase(),
+          changed: raw.changed === true, before_result: text(raw.before_result), since: text(raw.since)
+        };
+      }
+
+      function normalizeKpis(raw) {
+        if (!isRecord(raw)) {
+          return null;
+        }
+        const c = isRecord(raw.counts) ? raw.counts : {};
+        const n = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
+        return {
+          counts: { pass: n(c.pass), fail: n(c.fail), blocked: n(c.blocked), partial: n(c.partial), pending: n(c.pending) },
+          total: n(raw.total), changed: n(raw.changed), changed_items: asArray(raw.changed_items).map((x) => text(x)),
+          since: text(raw.since), verified: n(raw.verified), unverified: n(raw.unverified), model_logged: n(raw.model_logged)
+        };
+      }
+
+      function normalizeLedger(value) {
+        return asArray(value).filter(isRecord).map((e) => ({
+          workstream: text(e.workstream), item: text(e.item), kind: text(e.kind),
+          status: text(e.status).toLowerCase(), before: text(e.before).toLowerCase(), changed: e.changed === true,
+          agent: text(e.agent), model: text(e.model), model_logged: e.model_logged === true,
+          files: normalizeFileRefs(e.files), commit: text(e.commit),
+          time_et: text(e.time_et), time_paris: text(e.time_paris),
+          worked: text(e.worked), failed: text(e.failed), verified: e.verified === true
+        }));
+      }
+
+      function primaryAgent(name) {
+        return text(name).split(" (")[0].split(" · ")[0].trim() || "Unknown";
+      }
+
+      function statusPill(status, extraClass = "") {
+        const s = STATUS_LABEL[status] ? status : "pending";
+        return el("span", ("gpill " + s + " " + extraClass).trim(), STATUS_LABEL[s]);
+      }
+
+      /* ---------- lightweight, safe token tinting ---------- */
+
+      const PY_KEYWORDS = new Set([
+        "def", "class", "return", "if", "elif", "else", "for", "while", "in", "not", "and", "or", "is", "import",
+        "from", "as", "with", "try", "except", "finally", "raise", "lambda", "yield", "pass", "break", "continue",
+        "None", "True", "False", "self", "assert", "global", "nonlocal", "async", "await"
+      ]);
+      const TOKEN_RE = /(#.*$)|("""[^]*?"""|'''[^]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)/g;
+
+      function tintLine(line, lang) {
+        const frag = document.createDocumentFragment();
+        if (lang !== "python") {
+          frag.append(document.createTextNode(line || " "));
+          return frag;
+        }
+        let last = 0;
+        TOKEN_RE.lastIndex = 0;
+        let m;
+        while ((m = TOKEN_RE.exec(line)) !== null) {
+          let cls = "";
+          if (m[1]) cls = "tok-c";
+          else if (m[2]) cls = "tok-s";
+          else if (m[3]) cls = "tok-n";
+          else if (m[4] && PY_KEYWORDS.has(m[4])) cls = "tok-k";
+          else if (m[4] && line.slice(TOKEN_RE.lastIndex).startsWith("(")) cls = "tok-f";
+          if (!cls) continue;
+          if (m.index > last) frag.append(document.createTextNode(line.slice(last, m.index)));
+          frag.append(el("span", cls, m[0]));
+          last = TOKEN_RE.lastIndex;
+        }
+        if (last < line.length) frag.append(document.createTextNode(line.slice(last)));
+        if (!line.length) frag.append(document.createTextNode(" "));
+        return frag;
+      }
+
+      function copyText(value, button) {
+        const done = (ok) => {
+          button.textContent = ok ? "Copied" : "Copy failed";
+          window.setTimeout(() => { button.textContent = "Copy"; }, 1400);
+        };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(() => done(true), () => done(false));
+            return;
+          }
+        } catch (error) {
+          /* fall through */
+        }
+        done(false);
+      }
+
+      /* ---------- inspector ---------- */
+
+      const inspector = { root: null, panel: null, head: null, tabs: [], body: null, row: null, stream: "", tab: 0, lastFocus: null };
+      const INSPECTOR_TABS = ["Result & Trace", "Actual Code", "Thinking & Attribution"];
+
+      function ensureInspector() {
+        if (inspector.root) {
+          return inspector;
+        }
+        const root = el("div", "insp-root");
+        root.hidden = true;
+        const backdrop = el("div", "insp-backdrop");
+        backdrop.addEventListener("click", () => closeInspector());
+        const panel = el("aside", "insp-panel");
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-modal", "true");
+        panel.setAttribute("aria-label", "Proof Inspector");
+        const grab = el("div", "insp-grab");
+        const head = el("header", "insp-head");
+        const tabbar = el("div", "insp-tabs");
+        tabbar.setAttribute("role", "tablist");
+        inspector.tabs = INSPECTOR_TABS.map((label, i) => {
+          const b = el("button", "insp-tab", (i + 1) + ". " + label);
+          b.type = "button";
+          b.setAttribute("role", "tab");
+          b.addEventListener("click", () => selectInspectorTab(i));
+          b.addEventListener("keydown", (ev) => {
+            if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+              ev.preventDefault();
+              const n = (i + (ev.key === "ArrowRight" ? 1 : INSPECTOR_TABS.length - 1)) % INSPECTOR_TABS.length;
+              selectInspectorTab(n);
+              inspector.tabs[n].focus();
+            }
+          });
+          tabbar.append(b);
+          return b;
+        });
+        const body = el("div", "insp-body");
+        body.setAttribute("role", "tabpanel");
+        body.tabIndex = 0;
+        panel.append(grab, head, tabbar, body);
+        root.append(backdrop, panel);
+        document.body.append(root);
+        Object.assign(inspector, { root, panel, head, body });
+        return inspector;
+      }
+
+      function metaChip(label, value, cls = "") {
+        const c = el("span", ("insp-chip " + cls).trim());
+        c.append(el("span", "insp-chip-k", label), el("span", "insp-chip-v", value));
+        return c;
+      }
+
+      function openInspector(row, streamTitle) {
+        const ins = ensureInspector();
+        ins.lastFocus = document.activeElement;
+        ins.row = row;
+        ins.stream = streamTitle;
+        ins.head.replaceChildren();
+        const top = el("div", "insp-head-top");
+        const titleWrap = el("div", "insp-title-wrap");
+        titleWrap.append(el("div", "insp-eyebrow", streamTitle + " · Proof Inspector"));
+        const h = el("h2", "insp-title");
+        h.append(statusPill(row.status), document.createTextNode(row.item));
+        titleWrap.append(h);
+        if (row.result) titleWrap.append(el("p", "insp-sub", row.result));
+        const close = el("button", "insp-close", "Close");
+        close.type = "button";
+        close.setAttribute("aria-label", "Close Proof Inspector");
+        close.addEventListener("click", () => closeInspector());
+        top.append(titleWrap, close);
+        const chips = el("div", "insp-chips");
+        const a = row.proof && row.proof.attribution;
+        if (a) {
+          chips.append(metaChip("Agent", a.agent || "Not logged", "agent"));
+          chips.append(metaChip("Model", a.model || "Not logged", a.model.startsWith("Model not logged") || a.model.startsWith("Not logged") ? "muted" : "model"));
+          chips.append(metaChip("When", (a.time_et || "time not logged") + " · " + (a.time_paris || "")));
+          chips.append(metaChip("Evidence", a.verified ? "Verified" : "Unverified", a.verified ? "ok" : "warn"));
+        }
+        if (row.delta && row.delta.changed) {
+          chips.append(metaChip("Since last build", (STATUS_LABEL[row.delta.before] || row.delta.before.toUpperCase()) + " → " + STATUS_LABEL[row.status], "delta"));
+        }
+        if (row.proof && row.proof.source) {
+          const p = el("span", "insp-path", row.proof.source);
+          p.title = row.proof.source;
+          chips.append(p);
+        }
+        ins.head.append(top, chips);
+        ins.root.hidden = false;
+        document.body.classList.add("insp-open");
+        window.requestAnimationFrame(() => ins.root.classList.add("open"));
+        selectInspectorTab(0);
+        close.focus();
+      }
+
+      function closeInspector(wipe = false) {
+        if (!inspector.root || inspector.root.hidden) {
+          return false;
+        }
+        inspector.root.classList.remove("open");
+        inspector.root.hidden = true;
+        document.body.classList.remove("insp-open");
+        if (wipe) {
+          inspector.head.replaceChildren();
+          inspector.body.replaceChildren();
+          inspector.row = null;
+        }
+        if (inspector.lastFocus && document.contains(inspector.lastFocus)) {
+          inspector.lastFocus.focus();
+        }
+        return true;
+      }
+
+      function handleInspectorKeyboard(event) {
+        if (!inspector.root || inspector.root.hidden) {
+          return false;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeInspector();
+          return true;
+        }
+        if (event.key === "Tab") {
+          const f = [...inspector.panel.querySelectorAll("button, select, [tabindex='0']")].filter((n) => !n.disabled && n.offsetParent !== null);
+          if (f.length) {
+            const first = f[0];
+            const lastEl = f[f.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); lastEl.focus(); return true; }
+            if (!event.shiftKey && document.activeElement === lastEl) { event.preventDefault(); first.focus(); return true; }
+          }
+        }
+        return false;
+      }
+
+      function selectInspectorTab(i) {
+        inspector.tab = i;
+        inspector.tabs.forEach((b, n) => {
+          b.classList.toggle("active", n === i);
+          b.setAttribute("aria-selected", String(n === i));
+          b.tabIndex = n === i ? 0 : -1;
+        });
+        const row = inspector.row;
+        inspector.body.replaceChildren();
+        if (!row || !row.proof) {
+          inspector.body.append(el("p", "insp-empty", "No proof recorded for this row."));
+          return;
+        }
+        const build = [renderTraceTab, renderCodeTab, renderThinkingTab][i];
+        inspector.body.append(build(row));
+        inspector.body.scrollTop = 0;
+      }
+
+      function inspSection(title, note) {
+        const s = el("section", "insp-section");
+        const h = el("div", "insp-section-head");
+        h.append(el("h3", "insp-h3", title));
+        if (note) h.append(el("span", "insp-note", note));
+        s.append(h);
+        return s;
+      }
+
+      function renderTraceTab(row) {
+        const p = row.proof;
+        const frag = document.createDocumentFragment();
+        const a = p.attribution;
+        if (a && (a.worked || a.failed)) {
+          const wf = el("div", "insp-wf");
+          const good = el("div", "insp-wf-card good");
+          good.append(el("div", "insp-wf-k", "What worked"), el("p", "insp-wf-v", a.worked || "—"));
+          const bad = el("div", "insp-wf-card bad");
+          bad.append(el("div", "insp-wf-k", "What failed / still open"), el("p", "insp-wf-v", a.failed || "—"));
+          wf.append(good, bad);
+          frag.append(wf);
+        }
+        const s = inspSection(p.label || "Exact output", "verbatim · " + (p.quote.split("\n").length) + " lines");
+        const src = el("div", "insp-src", p.source);
+        src.title = p.source;
+        const pre = el("pre", "insp-trace " + row.status);
+        for (const line of p.quote.split("\n")) {
+          let cls = "tl";
+          if (/\b(FAIL|FAILED|Error|ValueError|ModuleNotFoundError|Traceback|NOT RUN|diverged)\b/.test(line)) cls += " bad";
+          else if (/\b(PASS|MATCH|passed|true)\b/.test(line)) cls += " good";
+          else if (/^──/.test(line)) cls += " hdr";
+          else if (line === "⋯") cls += " gap";
+          pre.append(el("span", cls, line + "\n"));
+        }
+        pre.tabIndex = 0;
+        s.append(src, pre);
+        frag.append(s);
+        if (row.delta && row.delta.since) {
+          const d = inspSection("Change since last build", row.delta.since);
+          const line = el("div", "insp-delta");
+          line.append(statusPill(STATUS_LABEL[row.delta.before] ? row.delta.before : "new"), el("span", "insp-arrow", "→"), statusPill(row.status));
+          d.append(line);
+          if (row.delta.changed && row.delta.before_result) {
+            d.append(el("p", "insp-muted", "Before: " + row.delta.before_result));
+          } else if (!row.delta.changed) {
+            d.append(el("p", "insp-muted", "No change since the previous build."));
+          }
+          frag.append(d);
+        }
+        return frag;
+      }
+
+      function renderCodeTab(row) {
+        const frag = document.createDocumentFragment();
+        const blocks = row.proof.code;
+        if (!blocks.length) {
+          frag.append(el("p", "insp-empty", "No code recorded for this row."));
+          return frag;
+        }
+        for (const b of blocks) {
+          const card = el("section", "insp-code");
+          const head = el("div", "insp-code-head");
+          const left = el("div", "insp-code-meta");
+          left.append(el("div", "insp-code-title", b.title || "Source"));
+          const end = b.start + b.lines.length - 1;
+          const pill = el("span", "insp-src", b.path + " · L" + b.start + "–" + end);
+          pill.title = b.path;
+          left.append(pill);
+          if (b.truncated) left.append(el("span", "insp-note", "showing " + b.lines.length + " of " + b.total + " lines"));
+          const copy = el("button", "insp-copy", "Copy");
+          copy.type = "button";
+          copy.addEventListener("click", () => copyText(b.lines.join("\n"), copy));
+          head.append(left, copy);
+          const scroller = el("div", "insp-code-scroll");
+          scroller.tabIndex = 0;
+          const grid = el("div", "insp-code-grid");
+          b.lines.forEach((line, i) => {
+            const ln = el("span", "ln", String(b.start + i));
+            const code = el("span", "cl");
+            code.append(tintLine(line, b.lang));
+            grid.append(ln, code);
+          });
+          scroller.append(grid);
+          card.append(head, scroller);
+          frag.append(card);
+        }
+        return frag;
+      }
+
+      function inspKv(dl, k, v, cls = "") {
+        dl.append(el("dt", "", k));
+        const dd = el("dd", cls);
+        if (v instanceof Node) dd.append(v); else dd.textContent = v || "—";
+        dl.append(dd);
+      }
+
+      function renderThinkingTab(row) {
+        const p = row.proof;
+        const frag = document.createDocumentFragment();
+        const s = inspSection("Thinking & rationale", "verbatim");
+        s.append(el("div", "insp-banner", p.reasoning_note || "Not logged"));
+        if (!p.reasoning.length) {
+          s.append(el("p", "insp-empty", "Not logged"));
+        }
+        for (const r of p.reasoning) {
+          const card = el("article", "insp-reason " + (r.kind.startsWith("Logged reasoning") ? "think" : r.kind.startsWith("Git") ? "git" : "msg"));
+          const meta = el("div", "insp-reason-meta");
+          meta.append(el("span", "insp-kind", r.kind || "Record"), el("span", "insp-reason-agent", r.agent || "Agent not logged"),
+            el("span", "insp-reason-time", (r.time_et || "time not logged") + (r.time_paris ? " · " + r.time_paris : "")));
+          const q = el("blockquote", "insp-quote", r.quote);
+          const src = el("div", "insp-src small", r.source);
+          card.append(meta, q, src);
+          s.append(card);
+        }
+        frag.append(s);
+        const a = p.attribution;
+        if (a) {
+          const at = inspSection("Attribution — who / what model edited what", a.verified ? "verified" : "unverified");
+          const dl = el("dl", "insp-dl");
+          inspKv(dl, "Bot / agent", a.agent);
+          inspKv(dl, "Model / provider", a.model || "Not logged");
+          inspKv(dl, "Model evidence", a.model_evidence || "—");
+          inspKv(dl, "Commit", a.commit || "Not in git");
+          inspKv(dl, "Timestamp", (a.time_et || "time not logged") + (a.time_paris ? " · " + a.time_paris : ""));
+          inspKv(dl, "Evidence status", a.verified_note || (a.verified ? "Verified" : "Unverified"), a.verified ? "ok" : "warn");
+          if (row.delta) {
+            const d = el("span", "insp-delta inline");
+            d.append(statusPill(STATUS_LABEL[row.delta.before] ? row.delta.before : "new"), el("span", "insp-arrow", "→"), statusPill(row.status));
+            inspKv(dl, "Before → after", d);
+          }
+          at.append(dl);
+          if (a.files.length) {
+            const list = el("div", "insp-files");
+            list.append(el("div", "insp-files-head", "Files created / edited (last modified)"));
+            for (const f of a.files) {
+              const r = el("div", "insp-file");
+              const fp = el("span", "insp-file-path", f.path);
+              fp.title = f.path;
+              r.append(fp, el("span", "insp-file-time", f.mtime_et ? f.mtime_et + " · " + f.mtime_paris : ""));
+              list.append(r);
+            }
+            at.append(list);
+          }
+          frag.append(at);
+        }
+        return frag;
+      }
+
+      /* ---------- KPI strip ---------- */
+
+      function createKpiStrip(k) {
+        const strip = el("div", "kpi-strip");
+        const tile = (label, value, cls, sub) => {
+          const t = el("div", "kpi " + cls);
+          t.append(el("div", "kpi-v", value), el("div", "kpi-k", label));
+          if (sub) t.append(el("div", "kpi-sub", sub));
+          return t;
+        };
+        strip.append(
+          tile("Pass", String(k.counts.pass), "pass"),
+          tile("Fail", String(k.counts.fail), "fail"),
+          tile("Blocked", String(k.counts.blocked), "blocked"),
+          tile("Partial", String(k.counts.partial), "partial"),
+          tile("Pending", String(k.counts.pending), "pending"),
+          tile("Changed", String(k.changed), "changed", k.since ? "since " + k.since.split(" / ")[0].replace(/^.*· /, "") : ""),
+          tile("Verified", k.verified + " / " + k.total, "verified", k.unverified ? k.unverified + " unverified" : "all verified"),
+          tile("Model logged", k.model_logged + " / " + k.total, "model", "rest: not logged")
+        );
+        return strip;
+      }
+
+      /* ---------- Change & Attribution Log ---------- */
+
+      const LEDGER_WS = Object.freeze([["all", "All workstreams"], ["wsp", "WSP"], ["video_to_physics", "Video-to-Physics"], ["nn_data", "Decision NN"], ["viewer", "Viewer"]]);
+      const ledgerState = { ws: null, status: "all", agent: "all" };
+
+      function allLedgerEntries() {
+        const out = [];
+        for (const def of WORKSTREAMS) {
+          const s = state.data && state.data.workstreams[def.key];
+          if (s && s.ledger) out.push(...s.ledger);
+        }
+        if (state.data && state.data.ledger_extra) out.push(...state.data.ledger_extra);
+        return out;
+      }
+
+      function makeSelect(label, options, value, onChange) {
+        const wrap = el("label", "led-filter");
+        wrap.append(el("span", "led-filter-k", label));
+        const sel = el("select", "led-select");
+        for (const [v, t] of options) {
+          const o = el("option", "", t);
+          o.value = v;
+          if (v === value) o.selected = true;
+          sel.append(o);
+        }
+        sel.addEventListener("change", () => onChange(sel.value));
+        wrap.append(sel);
+        return wrap;
+      }
+
+      function createLedgerPanel(currentKey) {
+        const panel = el("section", "ledger glass");
+        panel.setAttribute("aria-label", "Change & Attribution Log");
+        const head = el("div", "ledger-head");
+        const tw = el("div", "");
+        tw.append(el("div", "glance-eyebrow", "Change & Attribution Log"), el("p", "ledger-sub", "Who did what, with which model, which files and commits — filter by workstream, status or agent."));
+        head.append(tw);
+        const filters = el("div", "led-filters");
+        const list = el("div", "led-list");
+        const entries = allLedgerEntries();
+        ledgerState.ws = currentKey;
+        const agents = [...new Set(entries.map((e) => primaryAgent(e.agent)))].sort();
+        const draw = () => {
+          list.replaceChildren();
+          const rows = entries.filter((e) =>
+            (ledgerState.ws === "all" || e.workstream === ledgerState.ws) &&
+            (ledgerState.status === "all" || e.status === ledgerState.status || (ledgerState.status === "changed" && e.changed)) &&
+            (ledgerState.agent === "all" || primaryAgent(e.agent) === ledgerState.agent));
+          count.textContent = rows.length + " of " + entries.length + " entries";
+          if (!rows.length) {
+            list.append(el("p", "insp-empty", "No entries match these filters."));
+            return;
+          }
+          for (const e of rows) {
+            const r = el("article", "led-row" + (e.changed ? " changed" : ""));
+            const c1 = el("div", "led-c1");
+            c1.append(statusPill(STATUS_LABEL[e.status] ? e.status : "pending"));
+            if (e.changed && e.before) {
+              c1.append(el("span", "led-was", "was " + (STATUS_LABEL[e.before] || e.before.toUpperCase())));
+            }
+            const c2 = el("div", "led-c2");
+            c2.append(el("div", "led-item", e.item));
+            const who = el("div", "led-who");
+            who.append(el("span", "led-agent", e.agent || "Agent not logged"));
+            c2.append(who, el("div", "led-model" + (e.model_logged ? " logged" : ""), e.model || "Model not logged"));
+            if (e.files.length) {
+              const fl = el("div", "led-files");
+              for (const f of e.files.slice(0, 4)) {
+                const fp = el("span", "led-file", f.path.split("/").slice(-2).join("/"));
+                fp.title = f.path;
+                fl.append(fp);
+              }
+              c2.append(fl);
+            }
+            const c3 = el("div", "led-c3");
+            if (e.commit) c3.append(el("span", "led-commit", e.commit));
+            c3.append(el("span", "led-time", e.time_et || "time not logged"), el("span", "led-time sub", e.time_paris || ""));
+            c3.append(el("span", "led-ver " + (e.verified ? "ok" : "warn"), e.verified ? "verified" : "unverified"));
+            r.append(c1, c2, c3);
+            list.append(r);
+          }
+        };
+        const count = el("span", "led-count", "");
+        filters.append(
+          makeSelect("Workstream", LEDGER_WS, ledgerState.ws, (v) => { ledgerState.ws = v; draw(); }),
+          makeSelect("Status", [["all", "All"], ["changed", "Changed since last build"], ["pass", "Pass"], ["fail", "Fail"], ["blocked", "Blocked"], ["partial", "Partial"], ["pending", "Pending"], ["commit", "Commits"]], ledgerState.status, (v) => { ledgerState.status = v; draw(); }),
+          makeSelect("Agent", [["all", "All agents"], ...agents.map((a) => [a, a])], ledgerState.agent, (v) => { ledgerState.agent = v; draw(); }),
+          count
+        );
+        panel.append(head, filters, list);
+        draw();
+        return panel;
+      }
+
 
       function normalizeProof(raw) {
         if (!isRecord(raw)) {
@@ -4164,7 +4937,11 @@
         return {
           source: text(raw.source),
           label: text(raw.label),
-          quote
+          quote,
+          code: normalizeCodeBlocks(raw.code),
+          reasoning: normalizeReasoning(raw.reasoning),
+          reasoning_note: text(raw.reasoning_note),
+          attribution: normalizeAttribution(raw.attribution)
         };
       }
 
@@ -4200,7 +4977,8 @@
               goal: text(row.goal),
               status: GLANCE_STATUSES.has(status) ? status : "pending",
               result: text(row.result),
-              proof: normalizeProof(row.proof)
+              proof: normalizeProof(row.proof),
+              delta: normalizeDelta(row.delta)
             };
           });
 
@@ -4227,6 +5005,8 @@
             headline: "",
             repos: [],
             visual_map: null,
+            kpis: null,
+            ledger: [],
             metrics: [],
             outputs: [],
             code_files: [],
@@ -4293,6 +5073,8 @@
               : "unknown",
           headline: text(raw.headline),
           visual_map: visualMap,
+          kpis: normalizeKpis(raw.kpis),
+          ledger: normalizeLedger(raw.ledger),
           repos,
           metrics,
           outputs,
@@ -4418,6 +5200,7 @@
           },
 
           workstreams,
+          ledger_extra: normalizeLedger(raw.ledger_extra),
           agents,
           timeline: sortTimeline(timeline)
         };
@@ -5147,6 +5930,8 @@
 
       function lockViewer(options = {}) {
         const focus = options.focus !== false;
+        closeInspector(true);
+        ledgerState.ws = null;
 
         // Invalidate all in-flight asynchronous operations.
         state.generation++;
@@ -6552,7 +7337,7 @@
          Workstream rendering
       ================================================== */
 
-      function createGlancePanel(map) {
+      function createGlancePanel(map, stream = null) {
         const panel = el("section", "glance glass");
         panel.setAttribute("aria-label", "At a glance");
 
@@ -6560,6 +7345,10 @@
 
         if (map.one_liner) {
           panel.append(el("h3", "glance-goal", map.one_liner));
+        }
+
+        if (stream && stream.kpis) {
+          panel.append(createKpiStrip(stream.kpis));
         }
 
         if (map.bars.length) {
@@ -6631,44 +7420,19 @@
 
             body.append(tr);
 
+            if (row.delta && row.delta.changed) {
+              const itemCell = tr.querySelector(".g-item");
+              const was = STATUS_LABEL[row.delta.before] || row.delta.before.toUpperCase();
+              itemCell.append(el("span", "g-delta", row.delta.before === "new" ? "NEW" : "was " + was));
+            }
+
             if (row.proof) {
-              const drawerRow = el("tr", "proof-row");
-              drawerRow.hidden = true;
-              const drawerCell = el("td", "proof-cell");
-              drawerCell.colSpan = 5;
-              const drawer = el("div", "proof-drawer " + row.status);
-              const meta = el("div", "proof-meta");
-
-              if (row.proof.source) {
-                const pill = el("span", "proof-source", row.proof.source);
-                pill.title = row.proof.source;
-                meta.append(pill);
-              }
-
-              if (row.proof.label) {
-                meta.append(el("span", "proof-label", row.proof.label));
-              }
-
-              const pre = el("pre", "proof-quote");
-              pre.textContent = row.proof.quote;
-              pre.tabIndex = 0;
-              pre.setAttribute("aria-label", "Verbatim proof for " + row.item);
-              drawer.append(meta, pre);
-              drawerCell.append(drawer);
-              drawerRow.append(drawerCell);
-
               const toggle = el("button", "proof-toggle " + row.status, "View Proof");
               toggle.type = "button";
-              toggle.setAttribute("aria-expanded", "false");
-              toggle.addEventListener("click", () => {
-                const open = drawerRow.hidden;
-                drawerRow.hidden = !open;
-                toggle.textContent = open ? "Hide Proof" : "View Proof";
-                toggle.setAttribute("aria-expanded", String(open));
-                toggle.classList.toggle("open", open);
-              });
+              toggle.setAttribute("aria-haspopup", "dialog");
+              toggle.setAttribute("aria-label", "View proof for " + row.item);
+              toggle.addEventListener("click", () => openInspector(row, stream ? stream.title : "Workstream"));
               proofCell.append(toggle);
-              body.append(drawerRow);
             }
           }
 
@@ -6760,7 +7524,8 @@
         fragment.append(hero);
 
         if (stream.visual_map) {
-          fragment.append(createGlancePanel(stream.visual_map));
+          fragment.append(createGlancePanel(stream.visual_map, stream));
+          fragment.append(createLedgerPanel(key));
         }
 
         if (stream.metrics.length) {
@@ -7652,6 +8417,10 @@
 
       document.addEventListener("keydown", (event) => {
         if (handleLightboxKeyboard(event)) {
+          return;
+        }
+
+        if (handleInspectorKeyboard(event)) {
           return;
         }
 
