@@ -4,6 +4,5 @@ out
 .env
 .env.*
 !.env.example
-.local-viewer-password
 *.log
 .DS_Store

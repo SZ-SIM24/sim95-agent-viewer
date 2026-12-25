@@ -32,7 +32,7 @@ npm install
 npm run dev
 ```
 
-Set `SIM95_VIEWER_PASSWORD` to choose the unlock password. In development, a local password is written to `.local-viewer-password` if none is set.
+Set `SIM95_VIEWER_PASSWORD` to choose the unlock password. In development, a temporary in-memory password is created if none is set.
 
 ## Tests
 
