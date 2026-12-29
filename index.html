@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><script>(function(){try{var m=location.hash.match(/[#&]mc_token=([^&]+)/);if(m){localStorage.setItem("sim95-mc-gh-token",decodeURIComponent(m[1]));history.replaceState(null,"",location.pathname+location.search);}}catch(e){}})();</script>
+<head>
   <script>try{if(localStorage.getItem("sim95-ops-session")==="1")document.documentElement.classList.add("resuming")}catch(e){}</script>
   <meta charset="UTF-8">
   <meta name="viewport"
@@ -11,7 +11,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Cache-Control" content="no-store">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none';">
+        content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none';">
   <title>Simulation95 · Private Viewer</title>
 
   <style>
@@ -4016,14 +4016,14 @@ html.resuming #lockScreen .unlock-card{opacity:0}
   </noscript>
 
 <!--MC-JS-BEGIN--><script>
-/* Mission Control — live status + Shaun orders across V1/V2/V3.
- * Reads/posts the PR #3 bridge in simulation95/entity-workspace via the GitHub REST API,
- * using a fine-grained token kept ONLY in this browser's localStorage. No secrets in this file. */
+/* Mission Control: status of the V1/V2/V3 bots, baked into the encrypted admin data on the box.
+ * No GitHub token: the page only shows what the viewer password decrypted. Orders go through chat with Groky. */
 (function(){
   "use strict";
-  const REPO="simulation95/entity-workspace", BRIDGE=3, API="https://api.github.com";
+  const REPO="simulation95/entity-workspace";
   const HARNESS_PR=65, HARNESS_BRANCH="cto-v1/lvpm-10day-harness", STATUS_PATH="projects/video-to-physics/lvpm-harness/STATUS.md";
-  const TOKEN_KEY="sim95-mc-gh-token", HIDE_KEY="sim95-mc-hidden", REFRESH_MS=60000;
+  const HIDE_KEY="sim95-mc-hidden";
+  try{localStorage.removeItem("sim95-mc-gh-token");}catch(e){}
   const KNOWN=[ // display order for bot cards; anything else that posts gets a card too
     {id:"CTO-V1",name:"CTO V1",acct:"V1",role:"Engineering lead"},
     {id:"Groky",name:"Groky",acct:"V1",role:"Coordinator"},
@@ -4038,7 +4038,6 @@ html.resuming #lockScreen .unlock-card{opacity:0}
   const clean=(t)=>S(t).replace(/\*\*|__|`/g,"").replace(/^#+\s*/,"").replace(/^[-*]\s+/,"").trim();
   const ago=(iso)=>{const s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000);if(s<60)return "just now";if(s<3600)return Math.floor(s/60)+" min ago";if(s<86400)return Math.floor(s/3600)+" h ago";return Math.floor(s/86400)+" d ago";};
   const paris=(iso)=>new Date(iso).toLocaleString("en-GB",{timeZone:"Europe/Paris",weekday:"short",hour:"2-digit",minute:"2-digit"});
-  const store={get(){try{return localStorage.getItem(TOKEN_KEY)||"";}catch(e){return "";}},set(v){try{localStorage.setItem(TOKEN_KEY,v);}catch(e){}},del(){try{localStorage.removeItem(TOKEN_KEY);}catch(e){}}};
 
   const hidden={get(){try{return new Set(JSON.parse(localStorage.getItem(HIDE_KEY)||"[]"));}catch(e){return new Set();}},add(id){const x=hidden.get();x.add(id);try{localStorage.setItem(HIDE_KEY,JSON.stringify([...x].slice(-300)));}catch(e){}}};
   function parisISO(d){d=d||new Date();
@@ -4108,70 +4107,11 @@ html.resuming #lockScreen .unlock-card{opacity:0}
     if(/^(sim-)?v2\//.test(b))return {acct:"V2",who:"V2"};if(/^(sim-)?v3\//.test(b))return {acct:"V3",who:"V3"};if(/^cursor\//.test(b))return {acct:"?",who:"Cursor agent"};if(/^groky\//.test(b))return {acct:"V1",who:"Groky"};
     const m=t.match(/^\[(V[123])\]/);if(m)return {acct:m[1],who:m[1]};return {acct:"?",who:S(pr.user&&pr.user.login)};}
 
-  /* ---------- GitHub API ---------- */
-  let token=store.get(),lastPage=null;
-  class ApiError extends Error{constructor(msg,status){super(msg);this.status=status;}}
-  async function gh(path,opt){opt=opt||{};let r;
-    try{r=await fetch(API+path,{method:opt.method||"GET",cache:"no-store",body:opt.body,headers:Object.assign({Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",Authorization:"Bearer "+token},opt.headers||{})});}
-    catch(e){throw new ApiError("Can't reach GitHub. Check your connection.",0);}
-    if(!r.ok){let msg="GitHub said "+r.status+".";
-      if(r.status===401)msg="GitHub rejected the token. It may have expired: paste a new one.";
-      else if(r.status===403&&r.headers.get("x-ratelimit-remaining")==="0")msg="GitHub rate limit reached. It will retry automatically.";
-      else if(r.status===403)msg=opt.method==="POST"?"The token can't post comments. It needs Issues: Read and write.":"The token isn't allowed to read this. Check its permissions.";
-      else if(r.status===404)msg="The token can't see "+REPO+". Make sure the repo is selected on the token.";
-      throw new ApiError(msg,r.status);}
-    return r;}
-  const lastFromLink=(r)=>{const m=S(r.headers.get("link")).match(/[?&]page=(\d+)[^>]*>;\s*rel="last"/);return m?+m[1]:null;};
-  const hasNext=(r)=>/rel="next"/.test(S(r.headers.get("link")));
-  async function fetchComments(){const base=`/repos/${REPO}/issues/${BRIDGE}/comments?per_page=100&page=`;
-    let L=lastPage,r,data;
-    if(!L){r=await gh(base+1);data=await r.json();L=lastFromLink(r)||1;if(L===1){lastPage=1;return data;}}
-    r=await gh(base+L);data=await r.json();
-    if(hasNext(r)){L=lastFromLink(r)||L+1;r=await gh(base+L);data=await r.json();}
-    if(!data.length&&L>1){L--;r=await gh(base+L);data=await r.json();}
-    lastPage=L;
-    if(L>1){const prev=await (await gh(base+(L-1))).json();data=prev.concat(data);}
-    return data;}
-  async function fetchAll(){
-    const [comments,prs,status]=await Promise.all([fetchComments(),
-      gh(`/repos/${REPO}/pulls?state=open&per_page=100&sort=created&direction=desc`).then(r=>r.json()),
-      gh(`/repos/${REPO}/contents/${STATUS_PATH}?ref=${encodeURIComponent(HARNESS_BRANCH)}`,{headers:{Accept:"application/vnd.github.raw"}}).then(r=>r.text()).catch(()=>null)]);
-    return {comments,prs,status};}
-  async function postComment(body){const r=await gh(`/repos/${REPO}/issues/${BRIDGE}/comments`,{method:"POST",body:JSON.stringify({body}),headers:{"Content-Type":"application/json"}});return r.json();}
-
-  /* ---------- state ---------- */
-  let el=null,timer=null,ticker=null,busy=false,lastOk=null,err=null,raw=null,A=null,status=null,targets=new Set(["All"]),draft="",sending=false,toast=null,showAllPR=false,showAllWait=false;
-  const visible=()=>el&&el.classList.contains("on")&&!document.hidden&&!(el.closest("#adm")||{}).hidden;
-
-  async function refresh(force){if(!token||busy)return;if(!force&&!visible())return;busy=true;paintBar();
-    try{raw=await fetchAll();A=analyse(raw.comments);status=parseStatus(raw.status);lastOk=Date.now();err=null;}
-    catch(e){err=e.message||String(e);if(e.status===401){/* keep token so user sees the message; offer forget */}}
-    finally{busy=false;render();}}
-  function start(){stop();if(!token)return;timer=setInterval(()=>refresh(false),REFRESH_MS);ticker=setInterval(paintBar,1000);}
-  function stop(){clearInterval(timer);clearInterval(ticker);timer=ticker=null;}
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token&&el&&(!lastOk||Date.now()-lastOk>REFRESH_MS))refresh(false);});
-
-  /* ---------- orders ---------- */
-  const targetText=()=>targets.has("All")?"All":[...targets].map(t=>(KNOWN.find(b=>b.id===t)||{name:t}).name).join(", ");
-  function compose(id,tg,text){return `[SHAUN-ORDER] ${id} → ${tg}\n${text.trim()}\n— Shaun Zanganeh, via Mission Control, ${parisISO()}`;}
-  async function send(tg,text,label){if(sending)return;if(!text.trim())return;sending=true;render();
-    const id=newId(A?A.ids:new Set()),body=compose(id,tg,text);
-    try{const c=await postComment(body);if(raw){raw.comments.push(c);A=analyse(raw.comments);}flash(`${label||"Order"} ${id} sent to ${tg}.`);if(!label){draft="";}}
-    catch(e){flash(e.message||"Couldn't send.",true);}
-    finally{sending=false;render();}}
-  function flash(msg,bad){toast={msg,bad};render();setTimeout(()=>{if(toast&&toast.msg===msg){toast=null;render();}},6000);}
-  function confirmSend(title,tg,text,opts){opts=opts||{};const id="MC-····";
-    const sheet=h("div",{class:"mc-sheet",role:"dialog","aria-modal":"true","aria-label":title},
-      h("div",{class:"mc-sheet-card"},
-        h("div",{class:"mc-eyebrow",text:"Confirm order"}),h("h3",{class:"mc-sheet-t",text:title}),
-        h("p",{class:"mc-sheet-s",text:"This will be posted on the PR #3 bridge for: "+tg}),
-        h("pre",{class:"mc-preview",text:compose(id,tg,text)}),
-        h("div",{class:"mc-sheet-b"},h("button",{type:"button",class:"mc-btn ghost",text:"Cancel",onclick:()=>sheet.remove()}),
-          h("button",{type:"button",class:"mc-btn "+(opts.danger?"danger":"primary"),text:opts.cta||"Send",onclick:()=>{sheet.remove();send(tg,text,opts.label||title);}}))));
-    sheet.addEventListener("click",(e)=>{if(e.target===sheet)sheet.remove();});
-    (el.closest("#adm")||document.body).append(sheet);sheet.querySelector(".mc-btn."+(opts.danger?"danger":"primary")).focus();}
-  function approve(w){const tg=botMeta(w.sender).name;
-    confirmSend("Approve: "+w.refs.join(", "),tg,`Approved: go ahead on ${w.refs.join(", ")}. This is my confirmation, so you don't need to wait for me in your own chat.\nref: ${w.url}`,{cta:"Approve and send",label:"Approval"});}
+  /* ---------- state (from the decrypted admin data) ---------- */
+  let el=null,MC=null,raw=null,A=null,status=null,showAllPR=false,showAllWait=false;
+  function load(data){MC=(data&&data.mission_control&&typeof data.mission_control==="object")?data.mission_control:null;
+    if(MC&&Array.isArray(MC.comments)){raw={comments:MC.comments,prs:Array.isArray(MC.prs)?MC.prs:[],status:typeof MC.status==="string"?MC.status:null};A=analyse(raw.comments);status=parseStatus(raw.status);}
+    else{raw=A=status=null;}}
 
   /* ---------- rendering ---------- */
   const chip=(cls,text)=>h("span",{class:"mc-chip "+cls,text});
@@ -4182,19 +4122,8 @@ html.resuming #lockScreen .unlock-card{opacity:0}
     b.querySelector(".mc-live-t").textContent=busy?"Refreshing…":err?"Connection problem":lastOk?"Live · updated "+ago(new Date(lastOk).toISOString())+(left!=null?" · next in "+left+"s":""):"Connecting…";
     b.classList.toggle("err",!!err&&!busy);b.classList.toggle("busy",busy);}
 
-  function viewSetup(){const inp=h("input",{type:"password",class:"mc-input",placeholder:"github_pat_…",autocomplete:"off",autocapitalize:"off",spellcheck:"false","aria-label":"GitHub token"});
-    const go=async()=>{const v=inp.value.trim();if(!v)return;token=v;lastPage=null;
-      try{await gh(`/repos/${REPO}`);store.set(v);err=null;toast=null;start();refresh(true);}catch(e){token="";flash(e.message,true);render();}};
-    inp.addEventListener("keydown",(e)=>{if(e.key==="Enter")go();});
-    return h("div",{class:"mc-card mc-setup"},
-      h("div",{class:"mc-eyebrow",text:"One-time setup"}),h("h3",{text:"Connect GitHub"}),
-      h("p",{text:"Mission Control reads and posts on the PR #3 bridge that every bot on V1, V2 and V3 uses. Paste a fine-grained GitHub token for "+REPO+" with Issues read & write, Pull requests read and Contents read."}),
-      h("p",{class:"mc-dim",text:"The token is saved only in this browser (localStorage). It is never uploaded anywhere except GitHub, and you can forget it at any time."}),
-      h("div",{class:"mc-row"},inp,h("button",{type:"button",class:"mc-btn primary",text:"Connect",onclick:go})),
-      h("a",{class:"mc-link",href:"https://github.com/settings/personal-access-tokens/new",target:"_blank",rel:"noopener noreferrer",text:"Create a token on GitHub ↗"}));}
-
   function viewWaiting(){const W=A.waiting;
-    if(!W.length)return sec("Waiting on you","All clear",h("div",{class:"mc-card mc-clear"},h("span",{class:"mc-ok-dot"}),h("div",null,h("b",{text:"Nothing is waiting on you."}),h("div",{class:"mc-dim",text:"No open blocks or requests that name you."}))));
+    if(!W.length)return sec("Waiting on you","All clear",h("div",{class:"mc-card mc-clear"},h("span",{class:"mc-ok-dot"}),h("div",null,h("b",{text:"Nothing is waiting on you."}),)));
     const more=W.length>4?h("button",{type:"button",class:"mc-more",text:showAllWait?"Show fewer":"Show all "+W.length+" waiting items",onclick:()=>{showAllWait=!showAllWait;render();}}):null;
     return sec("Waiting on you",W.length+" open",h("div",{class:"mc-stack"},...(showAllWait?W:W.slice(0,4)).map(w=>{const m=botMeta(w.sender);
       return h("article",{class:"mc-card mc-wait"},
@@ -4202,32 +4131,10 @@ html.resuming #lockScreen .unlock-card{opacity:0}
         h("div",{class:"mc-ref",text:w.refs.join(", ")}),
         h("p",{class:"mc-line",text:w.line}),
         w.need?h("p",{class:"mc-need"},h("span",{text:"Needs: "}),w.need):null,
-        h("div",{class:"mc-actions"},h("button",{type:"button",class:"mc-btn primary",text:"Approve / go",onclick:()=>approve(w)}),
-          h("a",{class:"mc-btn ghost",href:w.url,target:"_blank",rel:"noopener noreferrer",text:"Open on GitHub"}),
-          h("button",{type:"button",class:"mc-btn ghost quiet",title:"Hide on this device without posting anything",text:"Hide",onclick:()=>{hidden.add(String(w.id));A=analyse(raw.comments);render();}})));})),more);}
+        h("div",{class:"mc-actions"},h("a",{class:"mc-btn ghost",href:w.url,target:"_blank",rel:"noopener noreferrer",text:"Open on GitHub"}),
+          h("button",{type:"button",class:"mc-btn ghost quiet",title:"Hide on this device",text:"Hide",onclick:()=>{hidden.add(String(w.id));A=analyse(raw.comments);render();}})));})),more);}
 
-  function viewCommand(){const ta=h("textarea",{class:"mc-ta",rows:"3",placeholder:"Type an order in plain English…","aria-label":"Order text"});ta.value=draft;
-    const pre=h("pre",{class:"mc-preview"});const upd=()=>{draft=ta.value;pre.textContent=draft.trim()?compose("MC-····",targetText(),draft):"Your order preview appears here.";sendBtn.disabled=!draft.trim()||sending;};
-    const opts=[["All","Everyone"],["V1","Account V1"],["V2","Account V2"],["V3","Account V3"]];
-    const bots=(A?A.bots:KNOWN.map(meta=>({meta}))).map(b=>b.meta).filter(m=>m.id!=="V2"&&m.id!=="V3").map(m=>[m.id,m.name]);
-    const chips=h("div",{class:"mc-targets",role:"group","aria-label":"Send to"},...opts.concat(bots).map(([k,l])=>h("button",{type:"button",class:"mc-tgt","aria-pressed":targets.has(k)?"true":"false",text:l,onclick:()=>{
-      if(k==="All"){targets=new Set(["All"]);}else{targets.delete("All");targets.has(k)?targets.delete(k):targets.add(k);if(!targets.size)targets.add("All");}
-      chips.querySelectorAll(".mc-tgt").forEach((b,i)=>b.setAttribute("aria-pressed",targets.has(opts.concat(bots)[i][0])?"true":"false"));upd();}})));
-    const sendBtn=h("button",{type:"button",class:"mc-btn primary big",text:sending?"Sending…":"Send order",onclick:()=>send(targetText(),ta.value)});
-    ta.addEventListener("input",upd);
-    ta.addEventListener("keydown",(e)=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();sendBtn.click();}});
-    upd();
-    const q=(label,cls,text,opt)=>h("button",{type:"button",class:"mc-btn "+cls,text:label,onclick:()=>{const tg=opt&&opt.all?"All":targetText();confirmSend(label+" → "+tg,tg,text,Object.assign({label},opt||{}));}});
-    return sec("Send an order",null,h("div",{class:"mc-card mc-cmd"},
-      h("label",{class:"mc-lbl",text:"Send to"}),chips,ta,
-      h("details",{class:"mc-prev"},h("summary",{text:"Preview exactly what gets posted"}),pre),
-      h("div",{class:"mc-cmd-b"},sendBtn),
-      h("div",{class:"mc-lbl",text:"Quick actions"}),
-      h("div",{class:"mc-quick"},
-        q("Pause","ghost","PAUSE: finish your current step safely, then stop starting new work, spending or merging until I post RESUME. Post your current state here."),
-        q("Resume","ghost","RESUME: continue the work that my last PAUSE or STOP order put on hold, within the limits already approved."),
-        q("Stop all","danger","STOP ALL: stop now. Do not start new work, spend money or merge anything. Post your current state here and wait for my next order.",{all:true,danger:true,cta:"Stop everything"})),
-      h("p",{class:"mc-dim mc-small",text:"Pause and Resume go to the targets picked above. Stop all always goes to everyone."})));}
+  function viewOrdersNote(){return h("p",{class:"mc-dim mc-orders-note",text:"Orders go through chat with Groky."});}
 
   function viewBots(){const order=["need","blk","ok","quiet","idle"];
     const list=A.bots.slice().sort((a,b)=>order.indexOf(a.state)-order.indexOf(b.state)||(KNOWN.findIndex(k=>k.id===a.meta.id)+99)%99-(KNOWN.findIndex(k=>k.id===b.meta.id)+99)%99);
@@ -4249,7 +4156,6 @@ html.resuming #lockScreen .unlock-card{opacity:0}
     const better=(m)=>{const b=parseFloat(m.base),c=parseFloat(m.best);if(isNaN(b)||isNaN(c)||b===c)return "same";const lower=/lower|</i.test(m.target);return (lower?c<b:c>b)?"up":"down";};
     return sec("LVPM harness","PR #"+HARNESS_PR,h("div",{class:"mc-card mc-harness"},
       h("div",{class:"mc-bigs"},big(rounds,"Rounds done"),big(kept,"Rounds kept"),big(spend,"GPU spend"),big(needYes?"Yes":"No","Needs you",needYes?"red":"green")),
-      st&&st.mode?h("p",{class:"mc-dim mc-small",text:st.mode}):null,
       metrics.length?h("div",{class:"mc-metrics"},...metrics.map(m=>{const d=better(m);return h("div",{class:"mc-metric"},
         h("div",{class:"mc-metric-l",text:m.label}),
         h("div",{class:"mc-metric-v"},h("span",{class:"mc-dim",text:m.base}),h("span",{class:"mc-arrow",text:"→"}),h("b",{class:d,text:m.best}),d==="up"?chip("green","Better"):d==="down"?chip("red","Worse"):chip("grey","Same as baseline")),
@@ -4261,7 +4167,7 @@ html.resuming #lockScreen .unlock-card{opacity:0}
           h("a",{href:`https://github.com/${REPO}/pull/${HARNESS_PR}`,target:"_blank",rel:"noopener noreferrer",text:"PR #"+HARNESS_PR})))));}
 
   function viewOrders(){const O=A.orders;
-    if(!O.length)return sec("Your orders","None yet",h("div",{class:"mc-card mc-dim",text:"Orders you send appear here with the bots' replies (any reply quoting the order id, e.g. “ack MC-AB12” or “RES MC-AB12”)."}));
+    if(!O.length)return null;
     return sec("Your orders",O.length+" in recent history",h("div",{class:"mc-stack"},...O.slice(0,12).map(o=>{const R=A.replies.get(o.order.id)||[];const done=R.some(r=>r.kind==="done");
       return h("article",{class:"mc-card mc-order"},
         h("div",{class:"mc-wait-top"},h("b",{class:"mc-id",text:o.order.id}),h("span",{class:"mc-dim",text:"→ "+o.order.targets}),h("span",{class:"mc-right"},chip(done?"green":R.length?"blue":"grey",done?"Done":R.length?"Acknowledged":"Sent"))),
@@ -4277,27 +4183,20 @@ html.resuming #lockScreen .unlock-card{opacity:0}
       prs.length>8?h("button",{type:"button",class:"mc-more",text:showAllPR?"Show fewer":"Show all "+prs.length,onclick:()=>{showAllPR=!showAllPR;render();}}):null);}
 
   function render(){if(!el)return;const y=(el.closest("#adm")||{}).scrollTop;
-    const head=h("div",{class:"mc-head"},h("div",null,h("h1",{class:"adm-h1",text:"Mission Control"}),h("p",{class:"adm-lede mc-lede",text:"Everything your bots on V1, V2 and V3 are doing, and one place to tell them what to do."})),
-      token?h("div",{class:"mc-live"},h("span",{class:"mc-live-d"}),h("span",{class:"mc-live-t"}),h("button",{type:"button",class:"mc-btn ghost sm",text:"Refresh",onclick:()=>refresh(true),disabled:busy})):null);
-    const kids=[head];
-    if(toast)kids.push(h("div",{class:"mc-toast"+(toast.bad?" bad":""),role:"status",text:toast.msg}));
-    if(!token)kids.push(viewSetup());
-    else{
-      if(err)kids.push(h("div",{class:"mc-card mc-err"},h("b",{text:err}),h("div",{class:"mc-actions"},h("button",{type:"button",class:"mc-btn ghost",text:"Try again",onclick:()=>refresh(true)}),h("button",{type:"button",class:"mc-btn ghost",text:"Use a different token",onclick:forget}))));
-      if(A&&raw){kids.push(viewWaiting(),viewCommand(),viewBots(),viewHarness(),viewOrders(),viewPRs());}
-      else if(!err)kids.push(h("div",{class:"mc-card mc-dim",text:"Loading live status from GitHub…"}));
-      kids.push(h("div",{class:"mc-foot"},h("span",{text:"Reading "+REPO+" · PR #"+BRIDGE+" bridge · refreshes every 60 s"}),h("button",{type:"button",class:"mc-btn ghost sm",text:"Forget token",onclick:()=>{if(confirm("Forget the GitHub token on this device?"))forget();}})));}
-    const focusId=document.activeElement&&el.contains(document.activeElement)&&document.activeElement.classList.contains("mc-ta");
-    el.replaceChildren(...kids);paintBar();
-    if(focusId){const t=el.querySelector(".mc-ta");if(t){t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length);}}
+    const at=MC&&MC.fetched_at;
+    const head=h("div",{class:"mc-head"},h("div",null,h("h1",{class:"adm-h1",text:"Mission Control"})),
+      at?h("div",{class:"mc-live"},h("span",{class:"mc-live-d"}),h("span",{class:"mc-live-t",text:"Updated "+paris(at)+" Paris"})):null);
+    const kids=[head,viewOrdersNote()];
+    if(A&&raw)kids.push(viewWaiting(),viewBots(),viewHarness(),viewOrders(),viewPRs());
+    else kids.push(h("div",{class:"mc-card mc-dim",text:"Status not available yet."}));
+    el.replaceChildren(...kids.filter(Boolean));
     const adm=el.closest("#adm");if(adm&&y!=null)adm.scrollTop=y;}
-  function forget(){store.del();token="";raw=A=status=null;err=null;lastOk=null;lastPage=null;stop();render();}
 
   window.__MC=Object.freeze({
-    view(){el=h("section",{class:"adm-view mc","data-view":"control"});render();if(token){start();refresh(true);}return el;},
-    visible(on){if(on&&token&&(!lastOk||Date.now()-lastOk>REFRESH_MS))refresh(true);},
-    stop(){stop();el=null;},
-    _test:{parse,analyse,parseStatus,parisISO,compose}});
+    view(data){load(data);el=h("section",{class:"adm-view mc","data-view":"control"});render();return el;},
+    visible(){},
+    stop(){el=null;},
+    _test:{parse,analyse,parseStatus}});
 })();
 </script><!--MC-JS-END-->
   <script>
@@ -4475,7 +4374,7 @@ html.resuming #lockScreen .unlock-card{opacity:0}
     const nav=h("nav",{class:"adm-nav","aria-label":"Spaces"},...VIEWS.map(([k,l])=>h("button",{type:"button","data-view":k,onclick:()=>go(k),text:l})));
     root.append(h("header",{class:"adm-top"},h("div",{class:"adm-brand"},"Simulation95",h("span",{text:"Ops"})),nav,
       h("div",{class:"adm-meta"},h("span",{class:"ts",text:"Updated "+s(D.generated_at_et).replace(/^\w{3} \d+, \d{4} \u00B7 /,"")}),h("button",{type:"button",text:"Classic view",onclick:()=>opts.classic&&opts.classic()}),h("button",{type:"button",class:"adm-signout",text:"Sign out",onclick:()=>opts.signOut&&opts.signOut()}))));
-    const main=h("main",{class:"adm-main"},window.__MC?window.__MC.view():null,viewTimeline(),viewSectors(),viewPapers(),viewAgents(),tools());
+    const main=h("main",{class:"adm-main"},window.__MC?window.__MC.view(D):null,viewTimeline(),viewSectors(),viewPapers(),viewAgents(),tools());
     root.append(main,h("div",{class:"adm-scrim",onclick:closeDrawer}),h("aside",{class:"adm-drawer","aria-hidden":"true","aria-labelledby":"drTitle",role:"dialog"}));
     document.body.append(root);document.documentElement.style.overflow="hidden";
     document.addEventListener("keydown",onKey,true);window.addEventListener("hashchange",onHash);
@@ -7573,7 +7472,8 @@ html.resuming #lockScreen .unlock-card{opacity:0}
           wsp_chat: normalizeChat(raw.wsp_chat),
           agents,
           timeline: sortTimeline(timeline),
-          master_timeline: text(raw.access_tier) === "team" ? null : normalizeMasterTimeline(raw.master_timeline)
+          master_timeline: text(raw.access_tier) === "team" ? null : normalizeMasterTimeline(raw.master_timeline),
+          mission_control: text(raw.access_tier) !== "team" && isRecord(raw.mission_control) ? raw.mission_control : null
         };
       }
 
